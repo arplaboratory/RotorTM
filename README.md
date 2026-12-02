@@ -1,7 +1,3 @@
-# RotorTM with PolyFly
-
-Plan and simulate obstacle-aware flight for one quadrotor carrying a point-mass payload on a taut cable. RotorTM runs the controller and dynamics in MATLAB. The PolyFly Workbench previews nominal motion, plans around obstacles before takeoff, and compares the reference with the simulated flight.
-
 ## Quick start
 
 ### Prerequisites
