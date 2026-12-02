@@ -2,20 +2,33 @@
 
 ## One-time ROS setup
 
-Use WSL 2 with Ubuntu 20.04, WSLg, and the default WSL NAT network. The Windows MATLAB installation needs ROS Toolbox and a compatible Windows Python environment configured in the ROS Toolbox preferences. Follow the [MathWorks requirements and configuration steps](https://www.mathworks.com/help/ros/gs/ros-system-requirements.html) for R2025b. The Python environment is for MATLAB's ROS Toolbox.
+### Set up Ubuntu in WSL
 
-Install Ubuntu and start it once to complete setup if needed.
+RViz uses WSLg on Windows 11 or Windows 10 build 19044 or later. Use WSL 2 with its default NAT networking. If WSL is missing, run `wsl --install --no-distribution` in an administrator PowerShell and restart Windows if prompted. [Microsoft WSLg requirements](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps)
+
+If Ubuntu 20.04 is missing, update WSL and install the versioned Ubuntu distribution.
 
 ```powershell
+wsl --update
+wsl --list --online
 wsl --install -d Ubuntu-20.04
-wsl -l -v
 ```
 
-If the Ubuntu distribution shows version 1, run `wsl --set-version Ubuntu-20.04 2`. Use `wsl --update` to update WSLg if needed. Then open PowerShell in the cloned repository and install ROS Noetic and RViz into WSL. This step may prompt for the Ubuntu user's sudo password.
+If `Ubuntu-20.04` is still missing from the online list after the update, install the official Ubuntu 20.04 x64 package from the [Microsoft manual installation guide](https://learn.microsoft.com/en-us/windows/wsl/install-manual#downloading-distributions).
+
+Launch the distribution once with `wsl -d Ubuntu-20.04`. Create the Ubuntu user and password when prompted, then type `exit` to return to PowerShell. Run `wsl -l -v` to confirm `Ubuntu-20.04` is registered as version 2. If it shows version 1, run `wsl --set-version Ubuntu-20.04 2`.
+
+### Install ROS Noetic and RViz
+
+Open PowerShell at the cloned repository root. The setup script installs ROS Noetic, RViz, and TF2 in Ubuntu. If asked for a `sudo` password, use the Ubuntu user's password.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFlyROS.ps1 -Mode Setup
 ```
+
+### Configure MATLAB ROS Toolbox
+
+Install ROS Toolbox in the Windows MATLAB installation. For R2025b, use 64-bit Windows Python 3.9 or 3.10. In MATLAB, open **Home > Preferences > ROS Toolbox**, open **ROS Toolbox Preferences**, select the Windows `python.exe`, and click **Recreate Python Environment**. [MathWorks R2025b ROS Toolbox setup](https://www.mathworks.com/help/releases/R2025b/ros/gs/ros-system-requirements.html)
 
 ## Open the Workbench and RViz
 
