@@ -14,9 +14,14 @@ if ($WithRViz -and ($Action -ne 'Gui' -or $UseROS)) {
 if (!$MatlabExe) {
     $command = Get-Command matlab.exe -ErrorAction SilentlyContinue
     $standardInstall = Join-Path $env:ProgramFiles 'MATLAB\R2025b\bin\matlab.exe'
-    if ($command) { $MatlabExe = $command.Source }
-    elseif (Test-Path -LiteralPath $standardInstall) { $MatlabExe = $standardInstall }
-    else { throw 'MATLAB R2025b was not found. Pass -MatlabExe with the full path to matlab.exe.' }
+    $registeredInstalls = foreach ($hive in 'HKCU','HKLM') {
+        $key = "$($hive):\SOFTWARE\MathWorks\MATLAB\25.2"
+        $install = (Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue).MATLABROOT
+        if ($install) { Join-Path $install 'bin\matlab.exe' }
+    }
+    $candidates = @($command.Source) + @($registeredInstalls) + @($standardInstall)
+    $MatlabExe = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+    if (!$MatlabExe) { throw 'MATLAB R2025b was not found. Pass -MatlabExe with the full path to matlab.exe.' }
 }
 $MatlabExe = (Get-Item -LiteralPath $MatlabExe).FullName
 

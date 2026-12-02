@@ -9,12 +9,10 @@ Use 64-bit Windows, Git, and MATLAB R2025b with Optimization Toolbox. The launch
 ```powershell
 git clone --branch users/edison/add_polyfly https://github.com/arplaboratory/RotorTM.git
 cd RotorTM
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFly.ps1 -WithRViz
+.\start-polyfly.cmd
 ```
 
-This command starts the Workbench and RViz together. For the Workbench alone, omit `-WithRViz`.
-
-If MATLAB is outside its standard install folder and is absent from `PATH`, append `-MatlabExe "C:\path\to\matlab.exe"`. The Workbench also opens from the MATLAB Current Folder at the repository root with `run_rotortm_gui('polyfly')` after running `.\tools\Setup-PolyFlyCasadi.ps1` in PowerShell.
+The launcher opens the Workbench and RViz together. If it cannot find MATLAB, append `-MatlabExe "C:\path\to\matlab.exe"`. For MATLAB-only startup, see the [Workbench-only command](doc/polyfly-troubleshooting.md#open-the-workbench-and-rviz).
 
 ## Workbench
 
