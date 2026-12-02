@@ -4,15 +4,33 @@ Plan and simulate obstacle-aware flight for one quadrotor carrying a point-mass 
 
 ## Quick start
 
-Use 64-bit Windows, Git, and MATLAB R2025b with Optimization Toolbox. The launcher downloads and verifies CasADi 3.7.2 on first use. Complete the [one-time ROS setup](doc/polyfly-troubleshooting.md#one-time-ros-setup) to use RViz.
+### Prerequisites
+
+- **Workbench, planning, and simulation.** Use 64-bit Windows, Git, and an activated MATLAB installation with Optimization Toolbox. **MATLAB R2025b is the tested release.** The launcher downloads and verifies CasADi 3.7.2 on first use, so the computer needs access to GitHub.
+- **To also use RViz.** Add MATLAB ROS Toolbox and configure a compatible Windows Python in its settings. Use WSL 2 with Ubuntu 20.04, WSLg, default NAT networking, and ROS Noetic with RViz. Follow the [one-time ROS setup](doc/polyfly-troubleshooting.md#one-time-ros-setup).
+
+### Start
+
+Clone this branch in PowerShell.
 
 ```powershell
 git clone --branch users/edison/add_polyfly https://github.com/arplaboratory/RotorTM.git
 cd RotorTM
+```
+
+Open the Workbench and RViz together after completing the ROS setup.
+
+```powershell
 .\start-polyfly.cmd
 ```
 
-The launcher opens the Workbench and RViz together. If it cannot find MATLAB, append `-MatlabExe "C:\path\to\matlab.exe"`. For MATLAB-only startup, see the [Workbench-only command](doc/polyfly-troubleshooting.md#open-the-workbench-and-rviz).
+For local planning and simulation in the Workbench, run the MATLAB-only launcher.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFly.ps1
+```
+
+If the launcher cannot find MATLAB, append `-MatlabExe "C:\path\to\matlab.exe"` to either startup command.
 
 ## Workbench
 
