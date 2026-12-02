@@ -1,4 +1,4 @@
-function [xtraj, xtrajdes, ttraj, terminate_cond] = hybrid_test_trajectory(start, loadstart, loadstop, vis, trajhandle,pl_params,quad_params)
+function [xtraj, xtrajdes, ttraj, terminate_cond, diagnostics] = hybrid_test_trajectory(start, loadstart, loadstop, vis, trajhandle,pl_params,quad_params,options)
 % TEST_TRAJECTORY simulates the robot from START to STOP following a PATH
 % that's been planned for MAP.
 % start - a 3d vector or a cell contains multiple 3d vectors
@@ -10,6 +10,21 @@ function [xtraj, xtrajdes, ttraj, terminate_cond] = hybrid_test_trajectory(start
 % Get nquad
 nquad = length(start);
 
+if nargin<8
+ options=struct;
+ if isappdata(0,'RotorTMRuntimeOptions'), options=getappdata(0,'RotorTMRuntimeOptions'); end
+ if isfield(options,'UseTrajectoryDuration') && options.UseTrajectoryDuration
+  info=rotortm_trajectory_info;
+  if ~isempty(info), options.MinRunTime=info.finish; options.TimeLimit=info.finish+30; options.StopAtGoal=true; end
+ end
+end
+options=rotortm_options(options,60,true);
+diagnostics=struct('clock',tic,'frames',0,'status','running','wall_seconds',0,'final_time',0,'final_state',[]);
+terminate_cond=0;
+controlhandle=@single_payload_geometric_controller;
+dynamicshandle=@(t,s,p) hybrid_ptmass_pl_transportationEOM(t,s,controlhandle,trajhandle,quad_params,p);
+
+if options.PublishROS
 %% ************************ ROS Initialization **************************
 worldframe = 'simulator';
 payloadframe = 'payload';
@@ -58,6 +73,8 @@ else
     payload_marker_msg = init_marker_msg(pl_odom_pub,10,0,worldframe,payload_marker_scale,payload_marker_color,payload_mesh);
 end
 
+end % optional ROS visualization setup
+
 % Make cell
 if ~iscell(start), start = {start}; end
 
@@ -88,13 +105,13 @@ set(gcf,'Renderer','OpenGL')
 %% *********************** INITIAL CONDITIONS ***********************
 fprintf('Setting initial conditions...\n')
 % Maximum time that the quadrotor is allowed to fly
-time_tol = 60;          % maximum simulation time
+time_tol = options.TimeLimit;          % maximum simulation time
 starttime = 0;          % start of simulation in seconds
 tstep     = 0.01;       % this determines the time step at which the solution is given
 cstep     = 0.05;       % image capture time interval
 nstep     = cstep/tstep;
 time      = starttime;  % current time
-max_iter  = time_tol / cstep;      % max iteration
+max_iter  = ceil(time_tol / cstep);      % max iteration
 
 for qn = 1:nquad
     x0{qn}    = init_state(start{qn}, 0);
@@ -122,7 +139,7 @@ cable_is_slack = ~istaut(x(1:3), x(7:9),pl_params.cable_length);
 fprintf('Simulation Running....\n')
 for iter = 1:max_iter
     timeint = time:tstep:time+cstep;
-    tic;
+    frameClock=tic;
 
     % Inelastic collision
     pl_pos = x(1:3);
@@ -145,6 +162,9 @@ for iter = 1:max_iter
         [tsave, xsave, fsave] = ode45(@(t,s)dynamicshandle(t,s,pl_params), timeint, x, option);
     end
     
+    if tsave(end)<=time
+        error('RotorTM:IntegrationStalled','ODE integration made no progress at t=%g',time);
+    end
     x = xsave(end, :)';
     cable_is_slack = ~istaut(xsave(end,1:3)', xsave(end,7:9)',pl_params.cable_length);
     
@@ -161,22 +181,27 @@ for iter = 1:max_iter
     payload_state = x(1:pl_dim_num);
     quad_state{1} = x(pl_dim_num+1:end);
     
+    if options.PublishROS
+    pathIndex=min(iter,options.MaxPathPoints);
+    if iter>options.MaxPathPoints
+        path_msg.Points(1)=[]; des_path_msg.Points(1)=[];
+    end
     % Update payload path
-    path_msg.Points(iter).X = payload_state(1);
-    path_msg.Points(iter).Y = payload_state(2);
-    path_msg.Points(iter).Z = payload_state(3);
+    path_msg.Points(pathIndex).X = payload_state(1);
+    path_msg.Points(pathIndex).Y = payload_state(2);
+    path_msg.Points(pathIndex).Z = payload_state(3);
     path_time = rostime('now');
     path_msg.Header.Stamp.Sec = uint32(path_time.Sec);
     path_msg.Header.Stamp.Nsec = uint32(path_time.Nsec);
     send(path_pub, path_msg);
     
     % Update payload desired path
-    des_path_msg.Points(iter).X = desired_state.pos_des(1);
-    des_path_msg.Points(iter).Y = desired_state.pos_des(2);
-    des_path_msg.Points(iter).Z = desired_state.pos_des(3);
+    des_path_msg.Points(pathIndex).X = desired_state.pos_des(1);
+    des_path_msg.Points(pathIndex).Y = desired_state.pos_des(2);
+    des_path_msg.Points(pathIndex).Z = desired_state.pos_des(3);
     des_path_msg.Header.Stamp.Sec = uint32(path_time.Sec);
     des_path_msg.Header.Stamp.Nsec = uint32(path_time.Nsec);
-    send(des_path_pub, des_path_msg);
+    if options.PublishDesiredPath, send(des_path_pub, des_path_msg); end
     
     % Update quadrotor visualization
     system_marker.Markers(qn) = update_marker_msg(quadrotor_marker_msg{qn},quad_state{qn}(1:3),RotToQuat(QuatToRot(quad_state{qn}(7:10))'),qn);
@@ -189,26 +214,33 @@ for iter = 1:max_iter
     system_marker.Markers(3) = update_marker_msg(payload_marker_msg,payload_state(1:3),[1;0;0;0],0);
     
     % Publish the marker message
-    send(system_pub, system_marker);  
+    send(system_pub, system_marker);
+    end % ROS visualization
     
     % Update simulation time
     time = time + tsave(end) - tsave(1); 
-    t = toc
+    t = toc(frameClock);
     
     % Pause to make real-time
-    if (t < cstep)
+    if options.RealTime && (t < cstep)
         %fprintf('t is smaller than cstep\n')
         pause(cstep - t);
     end
     
     % Check termination criteria
     terminate_cond = terminate_check(x, time, loadstop, pos_tol, vel_tol, time_tol);
-    if terminate_cond
-       break
+    [xtraj,xtrajdes,ttraj,diagnostics,wallStop]=rotortm_finish_frame(xtraj,xtrajdes,ttraj,diagnostics,options,time,x,trajhandle);
+    if wallStop, break; end
+    if options.StopAtGoal && terminate_cond==3
+        diagnostics.status='collision'; break;
+    elseif options.StopAtGoal && terminate_cond==1 && time>=options.MinRunTime
+        diagnostics.status='goal_reached'; break;
     end
     
 end
 
+if strcmp(diagnostics.status,'running'), diagnostics.status='time_limit'; end
+diagnostics=rmfield(diagnostics,'clock');
 fprintf('Simulation Finished....\n')
 
 end

@@ -13,6 +13,8 @@ function marker_msg = init_marker_msg(pubhandle,type, action, frame_id, scale, c
 % marker_msg  - The marker message
 
 marker_msg = rosmessage(pubhandle);
+% ROS markers require a valid identity orientation even for line/path types.
+marker_msg.Pose.Orientation.W=1;
 time = rostime("now");
 marker_msg.Header.Stamp.Sec = time.Sec;
 marker_msg.Header.Stamp.Nsec = time.Nsec;
@@ -49,5 +51,23 @@ marker_msg.Color.A = single(color(1)); % Don't forget to set the alpha!
 marker_msg.Color.R = single(color(2));
 marker_msg.Color.G = single(color(3));
 marker_msg.Color.B = single(color(4));
+
+% Render original STL triangles directly; avoids WSLg mesh-resource invisibility.
+% Set ROTORTM_STL_TRIANGLES=0 to restore the upstream resource renderer.
+if type==10 && nargin==7 && endsWith(lower(char(mesh_resource)),'.stl') && ~strcmp(getenv('ROTORTM_STL_TRIANGLES'),'0')
+    root=fileparts(fileparts(fileparts(mfilename('fullpath'))));
+    relative=erase(char(mesh_resource),'package://RotorTM/');
+    geometry=stlread(fullfile(root,relative));
+    vertices=geometry.Points(reshape(geometry.ConnectivityList',[],1),:);
+    point=rosmessage('geometry_msgs/Point','DataFormat','struct');
+    marker_msg.Points=repmat(point,size(vertices,1),1);
+    for k=1:size(vertices,1)
+        marker_msg.Points(k).X=vertices(k,1);
+        marker_msg.Points(k).Y=vertices(k,2);
+        marker_msg.Points(k).Z=vertices(k,3);
+    end
+    marker_msg.Type=int32(11);
+    marker_msg.MeshResource='';
+end
 
 end

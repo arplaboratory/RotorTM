@@ -1,0 +1,43 @@
+function prepared=pf_workflow(kind,settings,input,policy,previewOnly,progress)
+% Offline workflow: nominal reference -> collision check -> optional PolyFly.
+if nargin<4,policy='if_blocked';end
+if nargin<5,previewOnly=false;end
+if nargin<6,progress=@(~)[];end
+totalClock=tic;stageClock=tic;
+progress('Preparing nominal trajectory...');
+previous=cd(fileparts(fileparts(mfilename('fullpath'))));cleanup=onCleanup(@()cd(previous));
+assert(ismember(policy,{'if_blocked','always'}),'PolyFly:Policy','Unknown replanning policy');
+setup=pf_pointmass_setup(settings.mass,settings.length);
+nominal=[];plan=[];
+if ~strcmp(kind,'polyfly')
+ nominal=pf_nominal(kind,settings);
+end
+c=pf_task_config(input,setup,nominal);
+assert(~settings.initial_slack,'PolyFly:TautReference','Interactive planning requires the taut initial condition');
+nominalSeconds=toc(stageClock);checkSeconds=0;routeSeconds=0;
+sourceCheck=[];replanned=false;
+if isempty(nominal)
+ fn=[];finish=0;stop=c.goal;
+else
+ fn=@(t,s)pf_nominal_reference(t,s,nominal);finish=nominal.finish;stop=nominal.stop;
+ progress('Checking nominal trajectory clearance...');stageClock=tic;
+ sourceCheck=pf_check_reference(fn,finish,c,0.02);checkSeconds=toc(stageClock);
+end
+need=isempty(nominal)||strcmp(policy,'always')||sourceCheck.blocked;
+if ~previewOnly&&need
+ if strcmp(kind,'circle'),progress('Preparing obstacle-aware Circle guidance...');else,progress('Preparing A* initialization...');end
+ stageClock=tic;
+ if ~isempty(nominal),c=pf_reference_route(c,nominal);end
+ if isfield(c,'circle_task')
+  progress(sprintf('Circle guidance: %d flexible points; N=%d.',size(c.checkpoint_positions,2),c.horizon));
+ end
+ routeSeconds=toc(stageClock);
+ plan=pf_plan(c,progress);fn=@(t,s)pf_reference(t,s,plan);finish=plan.time(end);stop=plan.X(1:3,end);replanned=~isempty(nominal);
+elseif ~previewOnly
+ verified=pf_check_reference(fn,finish,c);
+ assert(~verified.blocked,'PolyFly:UnsafeReference','Reference failed dense verification');
+end
+timing=struct('nominal_seconds',nominalSeconds,'nominal_check_seconds',checkSeconds,'route_seconds',routeSeconds,'total_seconds',toc(totalClock));
+workflow=struct('source_kind',kind,'policy',policy,'replanned',replanned,'used_polyfly',~isempty(plan),'preview_only',previewOnly,'source_check',sourceCheck,'offline',true,'timing',timing);
+prepared=struct('handle',fn,'stop',stop,'finish',finish,'plan',plan,'nominal',nominal,'config',c,'workflow',workflow,'start',c.start,'scenario','pointmass');
+end

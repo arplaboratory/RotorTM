@@ -34,3 +34,9 @@
 # Matlab
 *.asv
 *.mat
+
+# Local PolyFly dependencies and simulation output
+/runtime/
+/results/
+*.bag
+*.log

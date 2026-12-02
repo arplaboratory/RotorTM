@@ -43,7 +43,7 @@ if nargin ~= 2
     %% Optimization
     
     % Setting optimization settings
-    opoptions = optimoptions('quadprog','Display','iter','MaxIter',traj_constant.max_iteration,'TolFun',1e-6,'TolX',1e-6,'TolCon',1e-6);
+    opoptions = optimoptions('quadprog','Display','off','MaxIterations',traj_constant.max_iteration,'OptimalityTolerance',1e-6,'StepTolerance',1e-6,'ConstraintTolerance',1e-6);
     % Time allocation(with or without optimizing the time allocation)
     T_seg_c = allocate_time(finalpath,traj_constant.max_vel,traj_constant.max_acc);
     T_seg = T_seg_c;
@@ -51,6 +51,7 @@ if nargin ~= 2
     % Optimization of trajectory
     [coefficient,timelist] = optimize_traj(finalpath,traj_constant,T_seg,traj_constant.cor_constraint,opoptions);
     
+    rotortm_trajectory_info(struct('finish',timelist(end),'stop',finalpath(end,:)'));
     fprintf("The total time of the trajectory is %d s\n", timelist(end))
     %Visualize the trajectory for debugging
     %plot_trajectory(traj_constant, polynomial_coeff, coefficient, timelist);

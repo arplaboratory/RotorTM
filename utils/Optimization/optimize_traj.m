@@ -38,6 +38,9 @@ for i = 1:pt_num-1:total_traj_num+1
     b = [b;b_corr];
     
     [coeff_curr, fval, exitflag] = quadprog(H,[],A,b,Aeq,beq,[],[],[],options);
+    if exitflag<=0 || isempty(coeff_curr) || any(~isfinite(coeff_curr))
+        error('RotorTM:TrajectoryOptimization','quadprog failed for segment %d (exitflag=%d)',i,exitflag);
+    end
     
     coeff = [coeff;coeff_curr];
     %timelist = [timelist;timelist_i];

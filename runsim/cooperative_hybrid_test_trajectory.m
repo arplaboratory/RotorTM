@@ -1,4 +1,4 @@
-function [xtraj, xtrajdes, ttraj, terminate_cond] = cooperative_hybrid_test_trajectory(start, loadstart, loadstop, vis, trajhandle,pl_params,quad_params)
+function [xtraj, xtrajdes, ttraj, terminate_cond, diagnostics] = cooperative_hybrid_test_trajectory(start, loadstart, loadstop, vis, trajhandle,pl_params,quad_params,options)
 % TEST_TRAJECTORY simulates the robot from START to STOP following a PATH
 % that's been planned for MAP.
 % start - a 3d vector or a cell contains multiple 3d vectors
@@ -10,6 +10,26 @@ function [xtraj, xtrajdes, ttraj, terminate_cond] = cooperative_hybrid_test_traj
 %pl_params = ptpayload();
 nquad = pl_params.nquad;
 
+if nargin<8
+ options=struct;
+ if isappdata(0,'RotorTMRuntimeOptions'), options=getappdata(0,'RotorTMRuntimeOptions'); end
+ if isfield(options,'UseTrajectoryDuration') && options.UseTrajectoryDuration
+  info=rotortm_trajectory_info;
+  if ~isempty(info), options.MinRunTime=info.finish; options.TimeLimit=info.finish+30; options.StopAtGoal=true; end
+ end
+end
+options=rotortm_options(options,15,false);
+diagnostics=struct('clock',tic,'frames',0,'status','running','wall_seconds',0,'final_time',0,'final_state',[]);
+terminate_cond=0;
+if nquad == 1
+ controlhandle=@single_payload_geometric_controller;
+ dynamicshandle=@(t,s,p) hybrid_ptmass_pl_transportationEOM(t,s,controlhandle,trajhandle,quad_params,p);
+else
+ controlhandle=@cooperative_suspended_payload_controller;
+ dynamicshandle=@(t,s,p) hybrid_cooperative_rigidbody_pl_transportationEOM(t,s,nquad,controlhandle,trajhandle,quad_params,p);
+end
+
+if options.PublishROS
 % ros initialization
 worldframe = 'simulator';
 payloadframe = 'payload';
@@ -60,6 +80,8 @@ des_path_scale = 0.01*ones(3);
 des_path_color = [1.0,0.341,0.0235,0.549];
 des_path_msg = init_marker_msg(des_path_pub,4,0,worldframe,des_path_scale,des_path_color);
 
+end % optional ROS visualization setup
+
 % Make cell
 if ~iscell(start), start = {start}; end
 
@@ -84,13 +106,13 @@ end
 %% *********************** INITIAL CONDITIONS ***********************
 fprintf('Setting initial conditions...\n')
 % Maximum time that the quadrotor is allowed to fly
-time_tol = 15;          % maximum simulation time
+time_tol = options.TimeLimit;          % maximum simulation time
 starttime = 0;          % start of simulation in seconds
 tstep     = 0.01;       % this determines the time step at which the solution is given
 cstep     = 0.05;       % image capture time interval
 nstep     = cstep/tstep;
 time      = starttime;  % current time
-max_iter  = time_tol / cstep;      % max iteration
+max_iter  = ceil(time_tol / cstep);      % max iteration
 
 pl0 = [loadstart(1:3);0;0;0;loadstart(4:7);0;0;0];
 %pl0 = [0.207048387981896	-0.0157901983215737	0.409290816596278	0.110605619558883	0.00677891241864776	0.171785141630212	0.994454748856423	-0.0156005444554466	0.0988638633593859	-0.0322848573058338	0.0540688006190608	-1.52727698367622	0.0951037841237944]';
@@ -132,7 +154,7 @@ cable_is_slack = ~istaut(x(1:3)+QuatToRot(x(7:10))'*pl_params.rho_vec_list,x(13*
 fprintf('Simulation Running....\n')
 for iter = 1:max_iter
     timeint = time:tstep:time+cstep;
-    tic;
+    frameClock=tic;
     % The simulation must first run on the quadrotors
     % Then the simulation simulates the dynamics of the payload
     % If this is the first iteration in the simulation,
@@ -158,6 +180,9 @@ for iter = 1:max_iter
     slack_condition = cable_is_slack;
     option = odeset('Events',@(t,x)cooperativeGuard(t,x,pl_params,slack_condition));
     [tsave, xsave, fsave] = ode45(@(t,s)dynamicshandle(t,s,pl_params), timeint, x, option); % timeint: 0.05 second / x: initial states /option: check if certain conditions are met
+    if tsave(end)<=time
+        error('RotorTM:IntegrationStalled','ODE integration made no progress at t=%g',time);
+    end
     x = xsave(end, :)';
     
     % Check if the cable is slack
@@ -189,19 +214,24 @@ for iter = 1:max_iter
         cable_point_list = [cable_point_list,attach_qn,quad_and_cable_state(1:3)];
     end
     
-    path_msg.Points(iter).X = payload_state(1);
-    path_msg.Points(iter).Y = payload_state(2);
-    path_msg.Points(iter).Z = payload_state(3);
+    if options.PublishROS
+    pathIndex=min(iter,options.MaxPathPoints);
+    if iter>options.MaxPathPoints
+        path_msg.Points(1)=[]; des_path_msg.Points(1)=[];
+    end
+    path_msg.Points(pathIndex).X = payload_state(1);
+    path_msg.Points(pathIndex).Y = payload_state(2);
+    path_msg.Points(pathIndex).Z = payload_state(3);
     path_time = rostime('now');
     path_msg.Header.Stamp.Sec = uint32(path_time.Sec);
     path_msg.Header.Stamp.Nsec = uint32(path_time.Nsec);
     send(path_pub, path_msg);
-    des_path_msg.Points(iter).X = desired_state.pos_des(1);
-    des_path_msg.Points(iter).Y = desired_state.pos_des(2);
-    des_path_msg.Points(iter).Z = desired_state.pos_des(3);
+    des_path_msg.Points(pathIndex).X = desired_state.pos_des(1);
+    des_path_msg.Points(pathIndex).Y = desired_state.pos_des(2);
+    des_path_msg.Points(pathIndex).Z = desired_state.pos_des(3);
     des_path_msg.Header.Stamp.Sec = uint32(path_time.Sec);
     des_path_msg.Header.Stamp.Nsec = uint32(path_time.Nsec);
-    send(des_path_pub, des_path_msg);
+    if options.PublishDesiredPath, send(des_path_pub, des_path_msg); end
     
     % Update quadrotor visualization
 
@@ -216,25 +246,32 @@ for iter = 1:max_iter
      system_marker.Markers(nquad+2) = update_marker_msg(payload_marker_msg,payload_state(1:3),RotToQuat(payload_rot),0);
 
      send(system_pub, system_marker);
+    end % ROS visualization
     
     % Update simulation time
     time = time + tsave(end) - tsave(1);
-    t = toc;
+    t = toc(frameClock);
     
     % Pause to make real-time
-    if (t < cstep)
+    if options.RealTime && (t < cstep)
         %fprintf('t is smaller than cstep\n')
         pause(cstep - t);
     end
     
     % TODO: Check termination criteria
     terminate_cond = terminate_check(payload_state, time, loadstop, pos_tol, vel_tol, time_tol);
-    if terminate_cond
-        %break
+    [xtraj,xtrajdes,ttraj,diagnostics,wallStop]=rotortm_finish_frame(xtraj,xtrajdes,ttraj,diagnostics,options,time,x,trajhandle);
+    if wallStop, break; end
+    if options.StopAtGoal && terminate_cond==3
+        diagnostics.status='collision'; break;
+    elseif options.StopAtGoal && terminate_cond==1 && time>=options.MinRunTime
+        diagnostics.status='goal_reached'; break;
     end
     
 end
 
+if strcmp(diagnostics.status,'running'), diagnostics.status='time_limit'; end
+diagnostics=rmfield(diagnostics,'clock');
 fprintf('Simulation Finished....\n')
 
 %% ************************* POST PROCESSING *************************

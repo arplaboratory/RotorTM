@@ -1,0 +1,8 @@
+function verify_polyfly
+verify_polyfly_ui_revision;
+verify_polyfly_source_decisions;
+verify_polyfly_circle_guidance;
+verify_polyfly_circle_task;
+directPrepared=verify_polyfly_integrated_recovery;
+verify_polyfly_recovery_execution(directPrepared);
+end

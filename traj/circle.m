@@ -9,6 +9,7 @@ persistent ramp_theta_coeff;
 persistent zcoeff;
 persistent tf;
 persistent last_pos;
+persistent final_pos;
 persistent offset_pos;
 persistent T;
 persistent omega_des;
@@ -53,6 +54,8 @@ if nargin~=2
     x_pos = Radius * cos(final_theta);
     y_pos = Radius * sin(final_theta);
     stop = offset_pos + [x_pos ; y_pos;start(3)];
+    final_pos=stop;
+    rotortm_trajectory_info(struct('finish',tf,'stop',stop));
     
 else
     
@@ -86,6 +89,8 @@ else
             theta_d = polynominalmat*ramp_theta_coeff;
             theta_d = theta_d.*[1;1/ramp_t;1/ramp_t^2;1/ramp_t^3];
             theta_d(1) = circle_dist + 2*ramp_dist - theta_d(1);
+            % Reversed ramp time changes angular acceleration sign.
+            theta_d(3) = -theta_d(3);
         end
         
         x_pos = Radius * cos(theta_d(1));
@@ -107,7 +112,7 @@ else
         
     else
         
-        pos = last_pos;
+        pos = final_pos;
         vel = [0 ; 0; 0];
         acc = [0 ; 0; 0];
         jrk = [0 ; 0; 0];

@@ -1,114 +1,53 @@
-# RotorTM
-An Aerial Transportation and Manipulation Simulator for Research and Education
+# RotorTM with PolyFly
 
-paper: https://arxiv.org/abs/2205.05140
+Plan and simulate obstacle-aware flight for one quadrotor carrying a point-mass payload on a taut cable. RotorTM runs the controller and dynamics in MATLAB. The PolyFly Workbench previews nominal motion, plans around obstacles before takeoff, and compares the reference with the simulated flight.
 
-video: https://www.youtube.com/watch?v=jzfEVQ3qlPc
+## Quick start
 
-## License
-Please be aware that this code was originally implemented for research purposes and may be subject to changes and any fitness for a particular purpose is disclaimed. To inquire about commercial licenses, please contact Guanrui Li (lguanrui@nyu.edu), Xinyang Liu (liuxy@nyu.edu) and Prof. Giuseppe Loianno (loiannog@nyu.edu).
-```
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
+Use 64-bit Windows, Git, and MATLAB R2025b with Optimization Toolbox. The launcher downloads and verifies CasADi 3.7.2 on first use. Start in PowerShell.
 
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-    
-```
-## Citation
-If you publish a paper with our simulator, please cite our paper published in IEEE Transactions on Robotics: 
-```
-@ARTICLE{rotortm2023,
-  author={Li, Guanrui and Liu, Xinyang and Loianno, Giuseppe},
-  journal={IEEE Transactions on Robotics}, 
-  title={RotorTM: A Flexible Simulator for Aerial Transportation and Manipulation}, 
-  year={2023},
-  volume={},
-  number={},
-  pages={1-20},
-  doi={10.1109/TRO.2023.3336320}}
- ```
-
-## Overview
-#### Description
-RotorTM is an aerial transportation and manipulation simulator of MAVs with different payloads and passive connection mechanisms. It incorporates full system
-dynamics as well as planning, and control algorithms for aerial transportation and manipulation. Furthermore, it includes a hybrid model accounting for the transient hybrid dynamics for aerial systems with cable suspended load to mimic real-world systems. It also provides flexible interfaces to planning and control software modules for the users. 
-
-If you have any question regarding the repo or how to use the simulator please feel free to post questions in the Issues. 
-
-![Screenshot](doc/intro.png)
-
-**Developer: Guanrui Li<br />
-Affiliation: [NYU ARPL](https://wp.nyu.edu/arpl/)<br />
-Maintainer: Guanrui Li, lguanrui@nyu.edu<br />**
-
-#### Published Topics
-|Name|Type|Description|
-|---|---|---|
-|`/system/marker`|visualization_msgs/MarkerArray|Visualization of the entire system, including the robots, payload, and cables.|
-|`/payload/path`|visualization_msgs/Marker|Visualization of the payload position path|
-|`/payload/des_path`|visualization_msgs/Marker|Visualization of the payload desired postion path|
-
-#### Parameters Files
-|Name|Description|
-|---|---|
-|`UAV Params`|Basic UAV parameters like |
-|`Payload Params`|Basic payload parameters like mass, moment of inertia etc.|
-|`UAV Controller Params`|UAV controller parameters|
-|`Payload Controller Params`|Payload controller parameters|
-|`Attach Mechanism Params`|Attach mecahnism parameters|
-|`Initial Condition`|Initial conditions for robots and payload|
-
-## Dependencies and Installation
-The RotorTM package is dependent on MATLAB(>version 2020), MATLAB ROS Toolbox, MATLAB Optimization Tookbox, and ROS. 
-```
-$ cd /path/to/your/workspace
-$ git clone https://github.com/arplaboratory/RotorTM.git
-$ cd RotorTM
-$ catkin build RotorTM
+```powershell
+git clone --branch users/edison/add_polyfly https://github.com/arplaboratory/RotorTM.git
+cd RotorTM
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFly.ps1
 ```
 
-## Running
+If MATLAB is outside its standard install folder and is absent from `PATH`, append `-MatlabExe "C:\path\to\matlab.exe"`. The Workbench also opens from the MATLAB Current Folder at the repository root with `run_rotortm_gui('polyfly')` after running `.\tools\Setup-PolyFlyCasadi.ps1` in PowerShell.
 
-#### Use GUI Interface
-In your MATLAB, run the RotorTM GUI app like the following
+## Workbench
 
+![RotorTM PolyFly Workbench with the trajectory controls, plot, and status log](doc/polyfly-workbench.png)
+
+| Area | What to use it for |
+| --- | --- |
+| **Trajectory** | Pick Circle, Min Derivative, or PolyFly (direct). Set a positive Circle radius, period, and cruise time, edit the Min Derivative waypoints, or enter a direct goal. Set the replanning policy, minimum interval count, motion limits, margin and A* grid. |
+| **Environment** | Choose None, Single obstacle, or Forest. Generate or reset the scene. Edit obstacle centers and full dimensions in metres, and scroll to edit the PolyFly position bounds. **Place obstacle on nominal path** works with Circle and Min Derivative. |
+| **System** | Set payload mass and cable length, and toggle real-time playback or ROS/RViz publishing. Turn off real-time playback for faster local simulation. |
+| **Preview → Plan → Run** | Preview checks a nominal reference. Plan keeps a clear nominal trajectory under **PolyFly if blocked**, or runs PolyFly under **Always PolyFly**. Direct PolyFly uses the goal and obstacles and requires Plan. Run is enabled after verification. Edits require a new plan. |
+| **Plot and log** | Gray is the input guide, purple is the execution reference, and red is the simulated payload path. Switch between top and 3D views. The log shows progress, clearance, tracking, and the result folder. |
+
+### Presets to try
+
+Start with default settings unless listed below. Select the environment and generate the scene after changing its settings. Click **Plan**, then **Run** for each example. Preview is optional.
+
+| Trajectory / environment | Settings and expected behavior |
+| --- | --- |
+| Circle / None | Radius `0.6`, period `20`, cruise time `16`. **PolyFly if blocked** keeps the clear nominal Circle. |
+| Circle / Single obstacle | Use the same Circle settings. Set the obstacle row to `-0.6 0 0 0.2 2 3` and set the x minimum to `-2`. Preview reports a conflict and Plan computes a detour. |
+| Min Derivative / Single obstacle | Use the default waypoint and obstacle tables. PolyFly routes around the obstacle. |
+| Min Derivative / None | Choose **Always PolyFly** to plan even when the nominal reference is clear. |
+| PolyFly (direct) / Single obstacle or Forest | Use goal `2.5 0 0`. The single obstacle uses the default table. Forest uses seed `42`, count `3`, sizes `0.2–0.35` m and spacing `0.15` m. |
+
+A run writes `summary.json` and `history.mat` under `results/polyfly_interactive/gui_runs/`. Endpoint tracking error measures convergence to the actual reference endpoint. Requested-goal error measures the distance to your requested target. PolyFly allows a terminal position deviation of up to `0.05` m per coordinate in the optimization. Clearance is sampled for the quadrotor, cable, and payload.
+
+## Verify and use RViz
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFly.ps1 -Action Test
 ```
->> RotorTM_GUI
-```
-Then you should be able to see the following GUI interface:
 
-<img src="https://github.com/arplaboratory/RotorTM/blob/main/doc/gui.png" width="450" height="300">
+The suite generates its own inputs and runs the planner, GUI and closed-loop regressions. For optional live RViz and playback of saved flights, follow the [ROS and RViz instructions](doc/polyfly-troubleshooting.md#live-rviz-and-replay). See the [troubleshooting guide](doc/polyfly-troubleshooting.md) for setup, input, planning and simulation errors.
 
-The users can use the interface to choose different parameter files by clicking the corresponding buttion. 
-By default, the following parameter files are chosen to simulate 3 quadrotors transporting a triangular payload: 
-|Name|Chosen Files|
-|---|---|
-|`UAV Params`|`config/uav_params/snapdragonfly.yaml`|
-|`Payload Params`|`config/load_params/triangular_payload.yaml`|
-|`UAV Controller Params`|`config/control_params/dragonfly_control_gains.yaml`|
-|`Payload Controller Params`|`config/control_params/triangular_payload_cooperative_cable_gains.yaml`|
-|`Attach Mechanism Params`|`config/attach_mechanism/3_robots_cable_mechanism.yaml`|
-|`Initial Condition`|`config/initial_condition/3_robots_triangular_payload_initial_condition.yaml`|
+## Credits
 
-You can check in [here](https://github.com/arplaboratory/RotorTM/blob/main/doc/Simulator_Params.md) to see different kinds of combinatioins of parameters to simulate different situations. Then you can choose the type of trajectory generator to generate trajectory for the payload. We provide 
-1. circular trajectory generator
-2. minimum derivative trajectory generator
-
-After you choose the trajectory generator type, you can click the `Setup Parameters` button. 
-It will pop out one of the two following windows depending on the trajectory generator type you choose: 
-1. <img src="https://github.com/arplaboratory/RotorTM/blob/main/doc/circle.png" width="500" height="125"> 
-2. <img src="https://github.com/arplaboratory/RotorTM/blob/main/doc/min_derivative.png" width="500" height="225">
-You can choose your own trajectory parameters, which you can see [here](https://github.com/arplaboratory/RotorTM/blob/main/doc/trajectory_generator.md) for further explanation of the parameters. 
-
-After you finish choosing the parameters for trajectory generator, you can click the `Set` button. Then you can hit the `Run` button in the main GUI and the simulation should be running. You should be able to see the visualization by running the following command in the terminal window: 
-```
-$ roslaunch RotorTM rviz.launch
-```
+This integration uses [RotorTM's MATLAB simulator](https://github.com/arplaboratory/RotorTM/tree/MATLAB) and a MATLAB adaptation of the [PolyFly planner and scene configuration](https://github.com/arplaboratory/polyfly_ral/tree/fd89bf90c542a38a5673a8da722c5d0c7bb511ab). For research use, cite [RotorTM](https://doi.org/10.1109/TRO.2023.3336320) and [PolyFly](https://arxiv.org/abs/2510.15226). RotorTM's license is in [LICENSE](LICENSE).
