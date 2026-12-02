@@ -21,6 +21,10 @@ sketch=app.inputSketch();[settings,~]=app.inputs();nominal=pf_nominal('circle',s
 exportapp(app.Window,fullfile(out,'live_circle.png'));
 app.Trajectory.Value='minimum_derivative';app.kindChanged();app.Environment.Value='none';app.generateEnvironment();
 app.preview();assert(isempty(app.LastError),app.LastError);
+assert(contains(app.Log.Value{end},'PolyFly if blocked will keep it.'));
+app.Policy.Value='always';app.preview();
+assert(isempty(app.LastError)&&contains(app.Log.Value{end},'Always PolyFly will still plan a route.'));
+app.Policy.Value='if_blocked';
 reference=findall(app.Axes,'Tag','pf_reference');assert(numel(reference)==1&&isequal(reference.Color,style.reference));
 exportapp(app.Window,fullfile(out,'preview_overlay.png'));
 % Every user-visible label, item, status and tooltip is English.

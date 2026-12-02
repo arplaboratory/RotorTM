@@ -41,12 +41,12 @@ If the launcher cannot find MATLAB, append `-MatlabExe "C:\path\to\matlab.exe"` 
 | **Trajectory** | Pick Circle, Min Derivative, or PolyFly (direct). Set a positive Circle radius, period, and cruise time, edit the Min Derivative waypoints, or enter a direct goal. Set the replanning policy, minimum interval count, motion limits, margin and A* grid. |
 | **Environment** | Choose None, Single obstacle, or Forest. Generate or reset the scene. Edit obstacle centers and full dimensions in metres, and scroll to edit the PolyFly position bounds. **Place obstacle on nominal path** works with Circle and Min Derivative. |
 | **System** | Set payload mass and cable length, and toggle real-time playback or ROS/RViz publishing. Turn off real-time playback for faster local simulation. |
-| **Preview → Plan → Run** | Preview checks a nominal reference. Plan keeps a clear nominal trajectory under **PolyFly if blocked**, or runs PolyFly under **Always PolyFly**. Direct PolyFly uses the goal and obstacles and requires Plan. Run is enabled after verification. Edits require a new plan. |
+| **Preview → Plan → Run** | Preview checks a nominal reference. Plan keeps a clear nominal trajectory under **PolyFly if blocked**, or runs PolyFly under **Always PolyFly**. Direct PolyFly uses the goal and obstacles and requires Plan. Run is enabled after verification. Changes to the trajectory, scene, or physical parameters require a new plan. |
 | **Plot and log** | Gray is the input guide, purple is the execution reference, and red is the simulated payload path. Switch between top and 3D views. The log shows progress, clearance, tracking, and the result folder. |
 
 ### Presets to try
 
-Start with default settings unless listed below. Select the environment and generate the scene after changing its settings. Click **Plan**, then **Run** for each example. Preview is optional.
+Start with defaults unless listed below. Select the environment before editing obstacle rows. For Forest, click **Generate / reset scene** after editing the generator settings and before any manual obstacle edits. Click **Plan** and then **Run**. Preview is optional.
 
 | Trajectory / environment | Settings and expected behavior |
 | --- | --- |

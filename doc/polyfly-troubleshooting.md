@@ -6,13 +6,14 @@
 
 RViz uses WSLg on Windows 11 or Windows 10 build 19044 or later. Use WSL 2 with its default NAT networking. If WSL is missing, run `wsl --install --no-distribution` in an administrator PowerShell and restart Windows if prompted. [Microsoft WSLg requirements](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps)
 
-If Ubuntu 20.04 is missing, update WSL and install the versioned Ubuntu distribution.
+If Ubuntu 20.04 is missing, update WSL and check the online list.
 
 ```powershell
 wsl --update
 wsl --list --online
-wsl --install -d Ubuntu-20.04
 ```
+
+If `Ubuntu-20.04` appears in the list, run `wsl --install -d Ubuntu-20.04`.
 
 If `Ubuntu-20.04` is still missing from the online list after the update, install the official Ubuntu 20.04 x64 package from the [Microsoft manual installation guide](https://learn.microsoft.com/en-us/windows/wsl/install-manual#downloading-distributions).
 
@@ -81,7 +82,7 @@ Replay uses recorded samples and can also play a run originally simulated with R
 | Download or checksum failure | Ensure the Windows machine can download release assets from GitHub. Run setup again to fetch and verify the pinned archive. |
 | WSL distribution or ROS Noetic is missing | Confirm Ubuntu 20.04 is listed as WSL 2 and run ROS Setup. For APT setup errors, inspect the Ubuntu package sources and the ROS archive key. ROS Noetic is the ROS 1 release used by this integration. |
 | ROS master configuration is missing, or port `11311` is in use | For replay or a manually managed ROS session, start Master in the same clone. If port 11311 is occupied, stop the old master before starting a new one. `-WithRViz` picks a separate port automatically. |
-| MATLAB cannot connect, or RViz opens without markers | Check the ROS Toolbox Python configuration, keep the Master terminal open, and check that Windows Firewall allows MATLAB's ROS connections on the WSL network. Rerun `.\start-polyfly.cmd` after restarting WSL. Verify that the fixed frame is `simulator` and the marker and path displays are enabled. Run with **Publish ROS / RViz** off to isolate a ROS issue from the MATLAB simulation. |
+| MATLAB cannot connect, or RViz opens without markers | Check the ROS Toolbox Python configuration and allow MATLAB's ROS connections through Windows Firewall on the WSL network. Keep the launcher running. For a manual session, keep the Master terminal open. Rerun `.\start-polyfly.cmd` after restarting WSL. Verify that the fixed frame is `simulator` and the marker and path displays are enabled. Run with **Publish ROS / RViz** off to isolate a ROS issue from the MATLAB simulation. |
 | RViz reports an older mesh format or `_missing_material_` | These warnings come from RotorTM's upstream Hummingbird mesh and may affect model appearance. Check the **Aircraft and payload** display status and the files under `mesh/`. Vehicle poses and path messages are published independently of mesh rendering. |
 | Automatic ROS or RViz startup fails | Complete the one-time ROS setup and check WSLg. Look at the `ros.log` and `ros.err` files reported by the launcher under `runtime/ros_sessions/`. |
 | Replay reports an invalid history or unsupported scenario | Use a `history.mat` with time, state and reference samples from a RotorTM single-quadrotor point-mass run. A failed run may produce only `summary.json`. |

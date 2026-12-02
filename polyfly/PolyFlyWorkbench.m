@@ -125,7 +125,8 @@ classdef PolyFlyWorkbench < handle
    obj.PreviewData=pf_workflow(obj.Trajectory.Value,settings,c,obj.Policy.Value,true);obj.plotScene(obj.PreviewData);
    if isempty(obj.PreviewData.nominal),obj.say('Direct PolyFly: set the goal and obstacles, then click Plan.');
    elseif obj.PreviewData.workflow.source_check.blocked,obj.say('The nominal trajectory violates obstacle clearance. Click Plan to replan.');
-   else,obj.say('No nominal conflict found. The automatic policy will keep this trajectory.');end
+   elseif strcmp(obj.Policy.Value,'always'),obj.say('The nominal trajectory is clear. Always PolyFly will still plan a route.');
+   else,obj.say('The nominal trajectory is clear. PolyFly if blocked will keep it.');end
   end
   function doPlan(obj)
    obj.invalidate();[settings,c]=obj.inputs();obj.say('Checking and planning. Circle retains traversal order; intermediate Min Derivative waypoints are soft guidance.');obj.reportPassages(c);
