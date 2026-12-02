@@ -4,13 +4,15 @@ Plan and simulate obstacle-aware flight for one quadrotor carrying a point-mass 
 
 ## Quick start
 
-Use 64-bit Windows, Git, and MATLAB R2025b with Optimization Toolbox. The launcher downloads and verifies CasADi 3.7.2 on first use. Start in PowerShell.
+Use 64-bit Windows, Git, and MATLAB R2025b with Optimization Toolbox. The launcher downloads and verifies CasADi 3.7.2 on first use. Complete the [one-time ROS setup](doc/polyfly-troubleshooting.md#one-time-ros-setup) to use RViz.
 
 ```powershell
 git clone --branch users/edison/add_polyfly https://github.com/arplaboratory/RotorTM.git
 cd RotorTM
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFly.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFly.ps1 -WithRViz
 ```
+
+This command starts the Workbench and RViz together. For the Workbench alone, omit `-WithRViz`.
 
 If MATLAB is outside its standard install folder and is absent from `PATH`, append `-MatlabExe "C:\path\to\matlab.exe"`. The Workbench also opens from the MATLAB Current Folder at the repository root with `run_rotortm_gui('polyfly')` after running `.\tools\Setup-PolyFlyCasadi.ps1` in PowerShell.
 
@@ -40,13 +42,13 @@ Start with default settings unless listed below. Select the environment and gene
 
 A run writes `summary.json` and `history.mat` under `results/polyfly_interactive/gui_runs/`. Endpoint tracking error measures convergence to the actual reference endpoint. Requested-goal error measures the distance to your requested target. PolyFly allows a terminal position deviation of up to `0.05` m per coordinate in the optimization. Clearance is sampled for the quadrotor, cable, and payload.
 
-## Verify and use RViz
+## Optional regression tests
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-PolyFly.ps1 -Action Test
 ```
 
-The suite generates its own inputs and runs the planner, GUI and closed-loop regressions. For optional live RViz and playback of saved flights, follow the [ROS and RViz instructions](doc/polyfly-troubleshooting.md#live-rviz-and-replay). See the [troubleshooting guide](doc/polyfly-troubleshooting.md) for setup, input, planning and simulation errors.
+The suite generates its own inputs and runs the planner, GUI and closed-loop regressions. See the [troubleshooting guide](doc/polyfly-troubleshooting.md) for setup and common errors, or [replay a saved flight](doc/polyfly-troubleshooting.md#replay-a-saved-flight).
 
 ## Credits
 

@@ -46,14 +46,73 @@ if [[ -z "$ROS_IP" ]]; then
 fi
 export ROS_MASTER_URI="http://$ROS_IP:11311"
 
+write_network() {
+    printf 'ROS_MASTER_URI=%s\nWINDOWS_NODE_HOST=%s\n' "$ROS_MASTER_URI" "$windows_host" > "$1"
+}
+
+wait_for_ros() {
+    local pid="$1" message="$2" deadline=$((SECONDS + 20))
+    shift 2
+    until timeout 2 "$@" >/dev/null 2>&1; do
+        if [[ -f "$session/stop" ]]; then exit 0; fi
+        if ! kill -0 "$pid" 2>/dev/null || (( SECONDS >= deadline )); then
+            echo "$message" >&2
+            exit 1
+        fi
+        sleep 0.25
+    done
+}
+
+close_session() {
+    if [[ -n "$rviz_pid" ]]; then
+        kill -TERM "$rviz_pid" 2>/dev/null || true
+        wait "$rviz_pid" || true
+    fi
+    if [[ -n "$master_pid" ]]; then
+        kill -TERM "$master_pid" 2>/dev/null || true
+        wait "$master_pid" || true
+    fi
+}
+
 case "$mode" in
+    session)
+        if [[ $# -ne 2 || ! "$2" =~ ^[a-f0-9]{32}$ ]]; then
+            echo 'Missing or invalid RViz session identifier.' >&2
+            exit 1
+        fi
+        session="$repo/runtime/ros_sessions/$2"
+        if [[ ! -d "$session" ]]; then
+            echo 'The launcher did not create the RViz session directory.' >&2
+            exit 1
+        fi
+        master_pid=''
+        rviz_pid=''
+        trap close_session EXIT
+        trap 'exit 0' INT TERM
+        port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])')"
+        export ROS_MASTER_URI="http://$ROS_IP:$port"
+        roscore -p "$port" &
+        master_pid=$!
+        wait_for_ros "$master_pid" 'The ROS master did not start.' rosnode list
+        roslaunch -p "$port" RotorTM polyfly.launch &
+        rviz_pid=$!
+        wait_for_ros "$rviz_pid" 'RViz did not register. Check WSLg and the ROS launch output.' rosnode ping -c 1 /polyfly_rviz
+        write_network "$session/network.tmp"
+        mv -- "$session/network.tmp" "$session/network.env"
+        while [[ ! -f "$session/stop" ]]; do
+            if ! kill -0 "$master_pid" "$rviz_pid" 2>/dev/null; then
+                echo 'A ROS session process exited before MATLAB closed.' >&2
+                exit 1
+            fi
+            sleep 0.25
+        done
+        ;;
     master)
         if ss -ltnH 'sport = :11311' | grep -q .; then
             echo 'Port 11311 is in use in WSL. Stop the existing ROS master before starting this one.' >&2
             exit 1
         fi
-        printf 'ROS_MASTER_URI=%s\nWINDOWS_NODE_HOST=%s\n' "$ROS_MASTER_URI" "$windows_host" \
-            > "$repo/runtime/ros_network.env"
+        write_network "$repo/runtime/ros_network.env"
         exec roscore -p 11311
         ;;
     rviz)
@@ -64,7 +123,7 @@ case "$mode" in
         exec roslaunch RotorTM polyfly.launch
         ;;
     *)
-        echo 'Expected setup, master, or rviz.' >&2
+        echo 'Expected setup, master, rviz, or session.' >&2
         exit 1
         ;;
 esac
