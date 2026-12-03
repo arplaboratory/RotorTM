@@ -69,6 +69,18 @@ try
  c=pf_task_config(free,pf_pointmass_setup(.07,.5),nominal);c=pf_reference_route(c,nominal);
  assert(abs(c.circle_task.requested_sweep-2*pi)>.5&&norm(c.goal-nominal.stop)<1e-9);
  report.checks{end+1}='Partial Circle keeps its requested sweep and goal';
+ elevatedSettings=settings;elevatedSettings.height=.5;
+ elevatedConfig=config;elevatedConfig.upper(3)=1.5;
+ elevatedConfig.obstacles=struct('center',[-1;-.4;.5],'size',[.2;1;1.5]);
+ elevatedPrepared=pf_workflow('circle',elevatedSettings,elevatedConfig,'if_blocked',false,@disp);
+ elevatedPlan=elevatedPrepared.plan;
+ assert(elevatedPrepared.workflow.used_polyfly);
+ assert(norm(elevatedPlan.X(1:3,1)-[0;0;0])<1e-6);
+ assert(max(abs(elevatedPlan.X(:,end)-[0;0;.5;zeros(6,1)]))<.0502);
+ elevatedFlight=run_rotortm_demo('Scenario','pointmass','Trajectory','circle','PreparedTrajectory',elevatedPrepared, ...
+  'PayloadMass',.07,'CableLength',.5,'PublishROS',false,'ConnectROS',false,'RealTime',false,'Visualize',false,'OutputDir',fullfile(out,'elevated_wall'));
+ assert(elevatedFlight.passed);
+ report.checks{end+1}='Elevated Circle climbs from (0,0,0), detours at z=0.5 m, and tracks the closed flight';
  report.passed=isempty(report.failures)&&numel(report.cases)==4;
 catch ex
  report.failures{end+1}=struct('id',ex.identifier,'message',ex.message,'stack',{ex.stack});

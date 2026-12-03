@@ -14,6 +14,14 @@ if ~strcmp(kind,'polyfly')
 end
 c=pf_task_config(input,setup,nominal);
 assert(~settings.initial_slack,'PolyFly:TautReference','Interactive planning requires the taut initial condition');
+if strcmp(kind,'circle')
+ height=0;if isfield(settings,'height')&&~isempty(settings.height),height=settings.height;end
+ validateattributes(height,{'numeric'},{'scalar','real','finite','nonnegative'});
+ targetZ=c.start(3)+height;
+ assert(targetZ>=c.lower(3)-1e-12&&targetZ<=c.upper(3)+1e-12,'PolyFly:CircleHeightBounds', ...
+  'Circle height %.3f m puts the trajectory at z = %.3f m outside Environment bounds [%.3f, %.3f] m. Increase z max on the Environment tab.', ...
+  height,targetZ,c.lower(3),c.upper(3));
+end
 nominalSeconds=toc(stageClock);checkSeconds=0;routeSeconds=0;
 sourceCheck=[];replanned=false;
 if isempty(nominal)

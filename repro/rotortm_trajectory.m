@@ -1,10 +1,12 @@
-function [handle,stop,finish,plan]=rotortm_trajectory(kind,start,radius,period,duration,path,plannerConfig)
+function [handle,stop,finish,plan]=rotortm_trajectory(kind,start,radius,period,duration,path,plannerConfig,height)
 plan=[];if nargin<7,plannerConfig=[];end
+if nargin<8||isempty(height),height=0;end
 switch lower(char(kind))
  case 'circle'
   clear circle
-  [~,stop]=circle([],[],start(1:3),radius,period,duration);
-  finish=duration+2*(2*pi/period)/(pi/40); handle=@circle;
+  [~,stop]=circle([],[],start(1:3),radius,period,duration,height);
+  info=rotortm_trajectory_info();
+  finish=info.finish; handle=@circle;
  case 'minimum_derivative'
   clear min_snap_traj_generator
   if isempty(path), path=start(1:3)'+[0 0 0;0.5 0 0.25;0.5 0.5 0.25;0 0.5 0]; end

@@ -1,12 +1,13 @@
-function c=pf_circle_astar_seed(c,nominal)
-c=pf_reset_task_data(c);c.task_kind='circle';
-% Preserve Circle phases, including phases whose nominal positions are blocked.
-p=nominal.state(1:3,:);arc=[0,cumsum(vecnorm(diff(p,1,2)))];
+function [route,routeArc,routeProgress,anchors,original,guideArc,moved,anchorCount]=pf_circle_astar_seed(c,nominal,p,center)
+% Preserve Circle phases in the target horizontal plane, including phases whose nominal positions are blocked.
+if nargin<3||isempty(p),p=nominal.state(1:3,:);end
+if nargin<4||isempty(center),center=[nominal.settings.start(1)-nominal.settings.radius;nominal.settings.start(2);c.start(3)];end
+arc=[0,cumsum(vecnorm(diff(p,1,2)))];
 [arc,ids]=unique(arc,'stable');p=p(:,ids);
 targets=linspace(0,arc(end),max(4,ceil(arc(end)/.35)+1));
 points=interp1(arc',p',targets','linear')';
-center=nominal.settings.start(:)-[nominal.settings.radius;0;0];
-probe=c;probe.goal=probe.start;[~,occupancy]=pf_source_seed(probe);
+planar=filterPlanarObstacles(c,c.start(3));
+probe=planar;probe.goal=probe.start;[~,occupancy]=pf_source_seed(probe);
 anchors=c.start;moved=false(1,size(points,2));original=points;
 for k=2:size(points,2)-1
  target=points(:,k);candidate=target;
@@ -40,7 +41,7 @@ for k=1:size(anchors,2)-1
  if keepNominal
   part=nominalLeg;
  else
-  leg=c;leg.start=anchors(:,k);leg.goal=anchors(:,k+1);part=pf_seed(leg);
+  leg=planar;leg.start=anchors(:,k);leg.goal=anchors(:,k+1);part=pf_seed(leg);
   part(3,:)=linspace(leg.start(3),leg.goal(3),size(part,2));
  end
  legArc=[0,cumsum(vecnorm(diff(part,1,2)))];
@@ -49,17 +50,27 @@ for k=1:size(anchors,2)-1
  joinArc(end+1)=sum(vecnorm(diff(route,1,2)));
 end
 routeArc=[0,cumsum(vecnorm(diff(route,1,2)))];
-N=max(c.horizon,max(ceil(routeArc(end)/.07),6*size(anchors,2)));
-nodes=linspace(0,routeArc(end),N+1);
-phase=interp1(routeArc,routeProgress,nodes,'linear');
-c.horizon=N;c.seed_path=route;
-c.checkpoint_positions=anchors(:,2:end-1);
-c.checkpoint_indices=round(joinArc(2:end-1)/joinArc(end)*N)+1;
+[routeArc,keep]=unique(routeArc,'stable');route=route(:,keep);routeProgress=routeProgress(keep);
+guideArc=joinArc;
+moved=moved(2:end-1);
+anchorCount=size(anchors,2);
+end
 
-nominalReference=interp1(arc',p',phase','linear')';
-reference=interp1(routeArc',route',nodes','linear')';
-c.circle_task=struct('center',center,'original_checkpoints',original(:,2:end-1), ...
- 'checkpoint_mode','soft','nominal_positions',nominalReference,'reference_positions',reference,'tracking_weight',6000,'moved',moved(2:end-1),'reference_progress',phase/arc(end),'reference_length',arc(end),'direction',sign(unwrapSweep(p,center)),'requested_sweep',unwrapSweep(p,center));
+function planar=filterPlanarObstacles(c,targetZ)
+planar=c;
+if isempty(c.obstacles),return;end
+[centers,R,half]=pf_geometry([c.start(1:2);targetZ;zeros(6,1)],c);
+keep=false(1,numel(c.obstacles));
+for b=1:numel(c.obstacles)
+ o=c.obstacles(b);oZMin=o.center(3)-o.size(3)/2;oZMax=o.center(3)+o.size(3)/2;
+ for body=1:3
+  zHalf=sum(abs(R{body}(3,:)).*half{body}');
+  if oZMax>=centers{body}(3)-zHalf-c.margin&&oZMin<=centers{body}(3)+zHalf+c.margin
+   keep(b)=true;break;
+  end
+ end
+end
+planar.obstacles=c.obstacles(keep);
 end
 function yes=free(point,c,occupancy)
 cellIndex=pf_python_round((point(1:2)-c.lower(1:2))/c.grid)+1;
@@ -73,8 +84,4 @@ for o=c.obstacles
   if gap<c.margin&&pf_box_distance(centers{k},R{k},half{k},o)<c.margin,yes=false;return;end
  end
 end
-end
-
-function sweep=unwrapSweep(p,center)
-phase=unwrap(atan2(p(2,:)-center(2),p(1,:)-center(1)));sweep=phase(end)-phase(1);
 end

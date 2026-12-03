@@ -6,15 +6,9 @@ style=pf_visual_style;
 pub=rospublisher('/system/marker','visualization_msgs/MarkerArray','DataFormat','struct','IsLatching',true);
 array=rosmessage(pub);
 for k=1:numel(plan.config.obstacles)
- o=plan.config.obstacles(k);
- marker=rosmessage('visualization_msgs/Marker','DataFormat','struct');
- marker.Header.FrameId='simulator';marker.Ns='polyfly_obstacle';marker.Id=int32(k);
- marker.Type=int32(1);marker.Action=int32(0);marker.Pose.Orientation.W=1;
- marker.Pose.Position.X=o.center(1);marker.Pose.Position.Y=o.center(2);marker.Pose.Position.Z=o.center(3);
- marker.Scale.X=o.size(1);marker.Scale.Y=o.size(2);marker.Scale.Z=o.size(3);
- marker.Color.R=single(0.3);marker.Color.G=single(0.65);marker.Color.B=single(0.8);marker.Color.A=single(0.5);
- array.Markers(k)=marker;
+ array.Markers(k)=boxMarker(plan.config.obstacles(k),'polyfly_obstacle',k,[0.3,0.65,0.8,0.5]);
 end
+array.Markers(end+1)=groundMarker(pf_ground_geometry);
 primitives=pf_sketch_primitives(sketch);
 for k=1:numel(primitives)
  item=primitives(k);marker=rosmessage('visualization_msgs/Marker','DataFormat','struct');
@@ -36,4 +30,29 @@ for k=1:numel(t)
 end
 m.Header.Stamp.Sec=uint32(m.Header.Stamp.Sec);m.Header.Stamp.Nsec=uint32(m.Header.Stamp.Nsec);
 send(pathPub,m);pubs={pub,pathPub};messages={array,m};
+end
+
+function marker=groundMarker(ground)
+marker=boxMarker(ground,'polyfly_ground',0,[0.4,0.4,0.4,1]);
+marker.Type=int32(11);
+% This unit quad is scaled and translated onto the top surface of the ground slab.
+corners=[-0.5,-0.5;0.5,-0.5;0.5,0.5;-0.5,-0.5;0.5,0.5;-0.5,0.5];
+point=rosmessage('geometry_msgs/Point','DataFormat','struct');
+point.Z=0.5;
+marker.Points=repmat(point,size(corners,1),1);
+for k=1:size(corners,1)
+ marker.Points(k).X=corners(k,1);
+ marker.Points(k).Y=corners(k,2);
+end
+% Per-face colors select RViz's unlit triangle material.
+marker.Colors=repmat(marker.Color,2,1);
+end
+
+function marker=boxMarker(box,namespace,id,color)
+marker=rosmessage('visualization_msgs/Marker','DataFormat','struct');
+marker.Header.FrameId='simulator';marker.Ns=namespace;marker.Id=int32(id);
+marker.Type=int32(1);marker.Action=int32(0);marker.Pose.Orientation.W=1;
+marker.Pose.Position.X=box.center(1);marker.Pose.Position.Y=box.center(2);marker.Pose.Position.Z=box.center(3);
+marker.Scale.X=box.size(1);marker.Scale.Y=box.size(2);marker.Scale.Z=box.size(3);
+marker.Color.R=single(color(1));marker.Color.G=single(color(2));marker.Color.B=single(color(3));marker.Color.A=single(color(4));
 end

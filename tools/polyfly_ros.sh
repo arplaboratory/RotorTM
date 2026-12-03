@@ -10,6 +10,10 @@ if [[ "$mode" == setup ]]; then
     fi
     if [[ -x /opt/ros/noetic/bin/roscore && -x /opt/ros/noetic/bin/rviz &&
           -x /opt/ros/noetic/lib/tf2_ros/static_transform_publisher ]]; then
+        if ! python3 -c 'import numpy' >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y python3-numpy
+        fi
         echo 'ROS Noetic and RViz are already installed.'
         exit 0
     fi
@@ -20,7 +24,7 @@ if [[ "$mode" == setup ]]; then
     printf '%s\n' 'deb [signed-by=/usr/share/keyrings/rotortm-ros-archive-keyring.asc] http://packages.ros.org/ros/ubuntu focal main' \
         | sudo tee /etc/apt/sources.list.d/rotortm-ros-noetic.list >/dev/null
     sudo apt-get update
-    sudo apt-get install -y ros-noetic-ros-base ros-noetic-rviz ros-noetic-tf2-ros
+    sudo apt-get install -y ros-noetic-ros-base ros-noetic-rviz ros-noetic-tf2-ros python3-numpy
     exit 0
 fi
 

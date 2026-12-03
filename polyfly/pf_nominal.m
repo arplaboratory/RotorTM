@@ -1,6 +1,7 @@
 function nominal=pf_nominal(kind,settings)
 % Freeze the original generator as a C2 quintic Hermite representation.
-[fn,stop,finish]=rotortm_trajectory(kind,settings.start,settings.radius,settings.period,settings.duration,settings.path);
+height=0;if isfield(settings,'height')&&~isempty(settings.height),height=settings.height;end
+[fn,stop,finish]=rotortm_trajectory(kind,settings.start,settings.radius,settings.period,settings.duration,settings.path,[],height);
 time=linspace(0,finish,max(2,ceil(finish/0.04)+1));state=zeros(9,numel(time));
 for k=1:numel(time)
  s=fn(time(k),[]);state(:,k)=[s.pos_des;s.vel_des;s.acc_des];

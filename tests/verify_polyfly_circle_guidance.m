@@ -32,6 +32,30 @@ try
  assert(abs(short.circle_task.requested_sweep-2*pi)>.5);
  assert(all(diff(short.circle_task.reference_progress)>=0));
  report.checks{end+1}='Regenerated guides retain partial-Circle goal and ordered task phase';
+ elevatedSettings=settings;elevatedSettings.height=.5;elevatedNominal=pf_nominal('circle',elevatedSettings);
+ elevatedBase=base;elevatedBase.upper(3)=1.5;
+ blockedClimb=elevatedBase;blockedClimb.obstacles=struct('center',[0;0;.4],'size',[.2;.2;.3]);
+ climbFailed=false;
+ try
+  pf_reference_route(pf_task_config(blockedClimb,setup,elevatedNominal),elevatedNominal);
+ catch climbEx
+  climbFailed=strcmp(climbEx.identifier,'PolyFly:CircleClimbBlocked');
+ end
+ assert(climbFailed,'Blocked vertical climb must be rejected clearly.');
+ planarWall=elevatedBase;planarWall.obstacles=struct('center',[-.6;0;.5],'size',[.2;2;1.0]);
+ elevatedRoute=pf_reference_route(pf_task_config(planarWall,setup,elevatedNominal),elevatedNominal);
+ assert(all(abs(elevatedRoute.checkpoint_positions(3,:)-.5)<1e-12));
+ assert(any(elevatedRoute.circle_task.moved));
+ elevatedCorner=elevatedBase;elevatedCorner.obstacles=struct('center',[.425;.425;.5],'size',[.2;.2;1.0]);
+ elevatedFallback=pf_reference_route(pf_task_config(elevatedCorner,setup,elevatedNominal),elevatedNominal);
+ assert(strcmp(elevatedFallback.circle_task.seed_info.method,'A* Circle fallback'));
+ assert(all(abs(elevatedFallback.checkpoint_positions(3,:)-.5)<1e-12));
+ floorSettings=settings;floorSettings.height=1.0;floorNominal=pf_nominal('circle',floorSettings);
+ floorClear=elevatedBase;floorClear.upper(3)=2.0;
+ floorClear.obstacles=struct('center',[-.6;0;0],'size',[.2;2;.4]);
+ floorWorkflow=pf_workflow('circle',floorSettings,floorClear,'if_blocked');
+ assert(~floorWorkflow.workflow.used_polyfly,'Low obstacle below elevated Circle envelope should not block nominal.');
+ report.checks{end+1}='Elevated Circle checks vertical climb, keeps detours in the target z plane, and ignores disjoint-z obstacles';
  report.passed=true;
 catch ex
  report.error=struct('id',ex.identifier,'message',ex.message,'stack',{ex.stack});

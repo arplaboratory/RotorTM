@@ -135,6 +135,14 @@ quad_dim_num = 13;
 global cable_is_slack;
 cable_is_slack = ~istaut(x(1:3), x(7:9),pl_params.cable_length);
 
+if ~isempty(options.InitialFrameHook)
+    if options.PublishROS
+        publishSystem(x(1:3), x(7:19));
+    end
+    options.InitialFrameHook(x);
+    diagnostics.clock = tic;
+end
+
 %% ************************* RUN SIMULATION *************************
 fprintf('Simulation Running....\n')
 for iter = 1:max_iter
@@ -203,18 +211,7 @@ for iter = 1:max_iter
     des_path_msg.Header.Stamp.Nsec = uint32(path_time.Nsec);
     if options.PublishDesiredPath, send(des_path_pub, des_path_msg); end
     
-    % Update quadrotor visualization
-    system_marker.Markers(qn) = update_marker_msg(quadrotor_marker_msg{qn},quad_state{qn}(1:3),RotToQuat(QuatToRot(quad_state{qn}(7:10))'),qn);
-    
-    % Update cable visualization
-    cable_point_list =  [payload_state(1:3),quad_state{1}(1:3)];
-    system_marker.Markers(2) = update_line_list_msg(cable_marker_msg,cable_point_list,2);
-    
-    % Update payload visualization
-    system_marker.Markers(3) = update_marker_msg(payload_marker_msg,payload_state(1:3),[1;0;0;0],0);
-    
-    % Publish the marker message
-    send(system_pub, system_marker);
+    publishSystem(payload_state(1:3), quad_state{1});
     end % ROS visualization
     
     % Update simulation time
@@ -243,4 +240,12 @@ if strcmp(diagnostics.status,'running'), diagnostics.status='time_limit'; end
 diagnostics=rmfield(diagnostics,'clock');
 fprintf('Simulation Finished....\n')
 
+    function publishSystem(payloadPosition, quadState)
+        quadPosition = quadState(1:3);
+        bodyToSimulator = RotToQuat(QuatToRot(quadState(7:10))');
+        system_marker.Markers(1) = update_marker_msg(quadrotor_marker_msg{1},quadPosition,bodyToSimulator,1);
+        system_marker.Markers(2) = update_line_list_msg(cable_marker_msg,[payloadPosition,quadPosition],2);
+        system_marker.Markers(3) = update_marker_msg(payload_marker_msg,payloadPosition,[1;0;0;0],0);
+        send(system_pub, system_marker);
+    end
 end

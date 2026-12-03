@@ -6,7 +6,6 @@ Panels:
       Expanded:
         - /Global Options1
         - /Status1
-        - /Grid1
         - /Aircraft and payload1
       Splitter Ratio: 0.5
     Tree Height: 700
@@ -21,7 +20,7 @@ Visualization Manager:
       Cell Size: 1
       Class: rviz/Grid
       Color: 100; 107; 120
-      Enabled: true
+      Enabled: false
       Line Style:
         Line Width: 0.009999999776482582
         Value: Lines
@@ -30,11 +29,11 @@ Visualization Manager:
       Offset:
         X: 0
         Y: 0
-        Z: -0.30000001192092896
+        Z: 0.001
       Plane: XY
       Plane Cell Count: 10
       Reference Frame: <Fixed Frame>
-      Value: true
+      Value: false
     - Class: rviz/MarkerArray
       Enabled: true
       Marker Topic: /system/marker

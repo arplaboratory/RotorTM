@@ -3,12 +3,13 @@ function report=run_rotortm_demo(varargin)
 % Example: run_rotortm_demo('Scenario','cable3','Trajectory','circle')
 parser=inputParser;
 addParameter(parser,'Scenario','cable3'); addParameter(parser,'Trajectory','circle');
-addParameter(parser,'Radius',1); addParameter(parser,'Period',10); addParameter(parser,'Duration',10);
+addParameter(parser,'Radius',1); addParameter(parser,'Period',10); addParameter(parser,'Duration',10); addParameter(parser,'Height',0);
 addParameter(parser,'Path',[]); addParameter(parser,'TimeLimit',[]); addParameter(parser,'PublishROS',true);
 addParameter(parser,'Visualize',true); addParameter(parser,'ConnectROS',true); addParameter(parser,'RealTime',true);
 addParameter(parser,'WallTimeLimit',Inf); addParameter(parser,'HistorySeconds',Inf);
 addParameter(parser,'PlannerConfig',[]);addParameter(parser,'PreparedTrajectory',[]);
 addParameter(parser,'PayloadMass',[]);addParameter(parser,'CableLength',[]);
+addParameter(parser,'WaitForDepthView',false);
 addParameter(parser,'OutputDir',''); addParameter(parser,'InitialSlack',false); parse(parser,varargin{:}); args=parser.Results;
 root=rotortm_add_paths; previous=cd(root); cwdCleanup=onCleanup(@() cd(previous));
 % Persistent controller/dynamics state must not leak between independent runs.
@@ -31,7 +32,7 @@ plannerConfig=[];
 if strcmpi(args.Trajectory,'polyfly'),plannerConfig=pf_configuration(args.PlannerConfig,setup);end
 prepared=args.PreparedTrajectory;sceneConfig=[];
 if isempty(prepared)
- [traj,stop,finish,plan]=rotortm_trajectory(args.Trajectory,setup.start,args.Radius,args.Period,args.Duration,args.Path,plannerConfig);
+ [traj,stop,finish,plan]=rotortm_trajectory(args.Trajectory,setup.start,args.Radius,args.Period,args.Duration,args.Path,plannerConfig,args.Height);
  if ~isempty(plan),sceneConfig=plan.config;end
 else
  assert(strcmp(args.Scenario,'pointmass')&&~prepared.workflow.preview_only,'PolyFly:Prepared','A verified pointmass plan is required');
@@ -51,18 +52,21 @@ if ~isfolder(args.OutputDir), mkdir(args.OutputDir); end
 args.OutputDir=char(java.io.File(args.OutputDir).getCanonicalPath());
 if ~isempty(plan),save(fullfile(args.OutputDir,'plan.mat'),'plan');end
 if args.PublishROS && args.ConnectROS, rotortm_connect_ros; end
-scenePublishers={};sceneMessages={};
+scenePublishers={};sceneMessages={};depthFrame=[];initialFrame=[];
 if ~isempty(sceneConfig)&&args.PublishROS
  pf_clear_visualization;
  sketch=struct('start',sceneConfig.start,'goal',sceneConfig.goal,'waypoints',zeros(3,0),'guide',[sceneConfig.start,stop]);
  if ~isempty(prepared)&&~isempty(prepared.nominal)
   sketch=pf_input_sketch(prepared.workflow.source_kind,prepared.nominal.settings,stop);
  end
+ camera=pf_depth_camera(sceneConfig);
+ [depthFrame,primeDepthFrame]=pf_depth_stream(camera);
+ initialFrame=@(state)primeDepthFrame(state(7:9),state(13:16),args.WaitForDepthView);
  [scenePublishers,sceneMessages]=pf_publish_scene(scenePlan,traj,sketch);
 end
 options=struct('TimeLimit',args.TimeLimit,'MinRunTime',finish,'StopAtGoal',true, ...
  'RealTime',args.RealTime,'PublishROS',args.PublishROS,'PublishDesiredPath',isempty(sceneConfig),'WallTimeLimit',args.WallTimeLimit, ...
- 'HistorySeconds',args.HistorySeconds,'MaxPathPoints',2000,'FrameHook',@record_frame);
+ 'HistorySeconds',args.HistorySeconds,'MaxPathPoints',2000,'InitialFrameHook',initialFrame,'FrameHook',@record_frame);
 if isfinite(args.WallTimeLimit), options.StopAtGoal=false; end
 bufferTime=[]; bufferState=[]; bufferDesired=[]; segment=0; lastFlush=0; lastResource=-Inf; lastFrameWall=0;
 errorSum=0; sampleCount=0; maxError=0; maxQuaternionError=0; maxCableExcess=0;
@@ -132,6 +136,9 @@ end
   end
   if ~isempty(sceneConfig)&&args.PublishROS&&mod(sampleCount,20)==1
    send(scenePublishers{1},sceneMessages{1});send(scenePublishers{2},sceneMessages{2});
+  end
+  if ~isempty(depthFrame)
+   depthFrame(time,state(7:9),state(13:16));
   end
   quaternion=reshape(quaternion,4,[]);
   maxQuaternionError=max(maxQuaternionError,max(abs(vecnorm(quaternion)-1)));

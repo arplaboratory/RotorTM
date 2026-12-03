@@ -1,4 +1,5 @@
 function verify_polyfly
+verify_polyfly_depth;
 verify_polyfly_ui_revision;
 verify_polyfly_source_decisions;
 verify_polyfly_circle_guidance;

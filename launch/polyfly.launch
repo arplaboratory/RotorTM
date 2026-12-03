@@ -1,4 +1,5 @@
 <launch>
   <node pkg="tf2_ros" type="static_transform_publisher" name="polyfly_reference_frame" args="0 0 0 0 0 0 world simulator"/>
-  <node pkg="rviz" type="rviz" name="polyfly_rviz" args="-d &quot;$(find RotorTM)/launch/polyfly.rviz&quot;"/>
+  <node pkg="RotorTM" type="polyfly_rviz.py" name="polyfly_rviz"
+        args="&quot;$(find RotorTM)/launch/polyfly.rviz&quot;" required="true"/>
 </launch>

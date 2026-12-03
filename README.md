@@ -54,6 +54,14 @@ Start with defaults unless listed below. Select the environment before editing o
 
 A run writes `summary.json` and `history.mat` under `results/polyfly_interactive/gui_runs/`. Endpoint tracking error measures convergence to the actual reference endpoint. Requested-goal error measures the distance to your requested target. PolyFly allows a terminal position deviation of up to `0.05` m per coordinate in the optimization. Clearance is sampled for the quadrotor, cable, and payload.
 
+### Live depth camera
+
+With RViz publishing enabled, **Depth Camera** shows the view from 10 cm ahead of and 5 cm below the quadrotor center. The camera points along the nose and follows the simulated attitude. The image shows the configured obstacles and the ground at `z = 0 m`. RViz shows the same surface as a solid gray floor with a color that stays constant as the view moves. Run **PolyFly (direct) / Single obstacle** to see the obstacle move through the view.
+
+The Workbench waits for RViz to draw the stationary preview and displays it for another 2.5 seconds before starting the flight. The fixed panel shows the depth at the center crosshair, a color scale in meters, and dark pixels where the camera has no valid return.
+
+The pinhole camera captures `320 × 240` pixels at `10 Hz` of simulation time with a `110°` horizontal field of view. The fixed preview palette spans `0.10–3.0 m` and uses its farthest color for valid depths beyond 3 m. ROS publishes metric optical-axis depth over `0.10–6.0 m` as `32FC1` on `/polyfly/depth/image`, with intrinsics on `/polyfly/depth/camera_info` and the optical frame on `/tf`. The RViz viewer provides the colorized `rgb8` stream on `/polyfly/depth/preview`.
+
 ## Optional regression tests
 
 ```powershell

@@ -1,6 +1,6 @@
 classdef PolyFlyWorkbench < handle
  properties
-  Window;Axes;Log;Trajectory;Policy;Environment;Radius;Period;Duration;Goal
+  Window;Axes;Log;Trajectory;Policy;Environment;Radius;Period;Duration;Height;Goal
   PathTable;ObstaclesTable;WorkspaceTable;Seed;Count;MinSize;MaxSize;Spacing
   Horizon;Speed;Acceleration;Jerk;Margin;Grid;Mass;CableLength;PublishROS;RealTime
   PreviewButton;PlanButton;RunButton;GenerateButton;PlaceButton
@@ -20,30 +20,32 @@ classdef PolyFlyWorkbench < handle
    uilabel(left,'Text','1 quadrotor + 1 point-mass payload','FontWeight','bold');
    tabs=uitabgroup(left);
    trajTab=uitab(tabs,'Title','Trajectory');envTab=uitab(tabs,'Title','Environment');sysTab=uitab(tabs,'Title','System');
-   g=uigridlayout(trajTab,[17,2]);g.ColumnWidth={160,'1x'};g.RowSpacing=4;g.Padding=8;g.RowHeight={25,25,25,25,25,25,80,24,25,25,25,25,25,25,25,25,'1x'};
+   g=uigridlayout(trajTab,[18,2]);g.ColumnWidth={160,'1x'};g.RowSpacing=4;g.Padding=8;g.RowHeight={25,25,25,25,25,25,25,80,24,25,25,25,25,25,25,25,25,'1x'};
    obj.Trajectory=obj.dropdown(g,1,'Trajectory type',{'Circle','Min Derivative','PolyFly (direct)'},{'circle','minimum_derivative','polyfly'},'polyfly');
    obj.Goal=obj.text(g,2,'Goal [x y z] m','2.5 0 0');
    obj.Goal.Tooltip='Requested target. PolyFly allows +/-0.05 m per position coordinate at its terminal node.';
    obj.Radius=obj.number(g,3,'Circle radius [m]',.6,[eps Inf]);
    obj.Period=obj.number(g,4,'Circle period [s]',20,[eps Inf]);
    obj.Duration=obj.number(g,5,'Circle cruise time [s]',16,[eps Inf]);
-   label=uilabel(g,'Text','Min Derivative waypoints [x y z] m');label.Layout.Row=6;label.Layout.Column=[1 2];
+   obj.Height=obj.number(g,6,'Circle height [m]',0,[0 Inf]);
+   obj.Height.Tooltip='Vertical takeoff height from (0, 0, 0) before cruising the circle at constant z.';
+   label=uilabel(g,'Text','Min Derivative waypoints [x y z] m');label.Layout.Row=7;label.Layout.Column=[1 2];
    obj.PathTable=uitable(g,'Data',[0 0 0;.5 0 .15;2.5 0 0],'ColumnName',{'x','y','z'},'ColumnEditable',true(1,3),'RowName',[],'Tag','pf_input');
    obj.PathTable.Tooltip='Nominal waypoints. PolyFly replanning allows deviation from intermediate points; they are soft path guidance.';
-   obj.PathTable.Layout.Row=7;obj.PathTable.Layout.Column=[1 2];obj.PathTable.CellEditCallback=@(~,~)obj.invalidate();
-   b=uibutton(g,'Text','Add waypoint','ButtonPushedFcn',@(~,~)obj.addWaypoint(),'Tag','pf_input');b.Layout.Row=8;b.Layout.Column=1;
-   b=uibutton(g,'Text','Delete last row','ButtonPushedFcn',@(~,~)obj.removeWaypoint(),'Tag','pf_input');b.Layout.Row=8;b.Layout.Column=2;
-   obj.Policy=obj.dropdown(g,9,'Replanning policy',{'PolyFly if blocked','Always PolyFly'},{'if_blocked','always'},'if_blocked');
-   obj.Horizon=obj.number(g,10,'Min. intervals (N)',80,[1 Inf]);
-   obj.Speed=obj.number(g,11,'PF speed [m/s]',.6,[0 Inf]);
-   obj.Acceleration=obj.number(g,12,'PF acceleration [m/s^2]',.4,[0 Inf]);
-   obj.Jerk=obj.number(g,13,'PF jerk [m/s^3]',.8,[0 Inf]);
-   obj.Margin=obj.number(g,14,'Safety margin [m]',.2,[eps Inf]);
-   obj.Grid=obj.number(g,15,'A* grid [m]',.1,[eps Inf]);
+   obj.PathTable.Layout.Row=8;obj.PathTable.Layout.Column=[1 2];obj.PathTable.CellEditCallback=@(~,~)obj.invalidate();
+   b=uibutton(g,'Text','Add waypoint','ButtonPushedFcn',@(~,~)obj.addWaypoint(),'Tag','pf_input');b.Layout.Row=9;b.Layout.Column=1;
+   b=uibutton(g,'Text','Delete last row','ButtonPushedFcn',@(~,~)obj.removeWaypoint(),'Tag','pf_input');b.Layout.Row=9;b.Layout.Column=2;
+   obj.Policy=obj.dropdown(g,10,'Replanning policy',{'PolyFly if blocked','Always PolyFly'},{'if_blocked','always'},'if_blocked');
+   obj.Horizon=obj.number(g,11,'Min. intervals (N)',80,[1 Inf]);
+   obj.Speed=obj.number(g,12,'PF speed [m/s]',.6,[0 Inf]);
+   obj.Acceleration=obj.number(g,13,'PF acceleration [m/s^2]',.4,[0 Inf]);
+   obj.Jerk=obj.number(g,14,'PF jerk [m/s^3]',.8,[0 Inf]);
+   obj.Margin=obj.number(g,15,'Safety margin [m]',.2,[eps Inf]);
+   obj.Grid=obj.number(g,16,'A* grid [m]',.1,[eps Inf]);
    obj.Horizon.Tooltip='N time intervals and N+1 state nodes; N jerk vectors. Time steps are optimized, not seconds. The adapter may increase N.';
    obj.Grid.Tooltip='XY resolution of A* initialization. Smaller cells may resolve a narrow passage, with higher search cost. This does not reduce collision margins.';
    obj.Margin.Tooltip='Clearance from the FULL payload / cable / quadrotor envelope, on each side of an obstacle.';
-   t=uilabel(g,'Text','Input guides update immediately. Preview, plan, then run.','WordWrap','on');t.Layout.Row=[16 17];t.Layout.Column=[1 2];
+   t=uilabel(g,'Text','Input guides update immediately. Preview, plan, then run.','WordWrap','on');t.Layout.Row=[17 18];t.Layout.Column=[1 2];
    g=uigridlayout(envTab,[15,2]);g.ColumnWidth={160,'1x'};g.RowHeight={28,32,28,28,28,28,28,28,150,28,30,36,24,100,'1x'};
    if isprop(g,'Scrollable'),g.Scrollable='on';end
    obj.Environment=obj.dropdown(g,1,'Environment',{'None','Single obstacle','Forest'},{'none','single','forest'},'single');
@@ -60,7 +62,7 @@ classdef PolyFlyWorkbench < handle
    label=uilabel(g,'Text','Same seed reproduces the scene. Replan after edits.','WordWrap','on');label.Layout.Row=12;label.Layout.Column=[1 2];
    label=uilabel(g,'Text','PolyFly position bounds [m]');label.Layout.Row=13;label.Layout.Column=[1 2];
    base=polyfly_single_obstacle;
-   obj.WorkspaceTable=uitable(g,'Data',[base.lower(1:3),base.upper(1:3)],'ColumnName',{'min [m]','max [m]'},'RowName',{'x','y','z'},'ColumnEditable',[true true],'Tag','pf_input');
+   obj.WorkspaceTable=uitable(g,'Data',[-5 5;-5 5;base.lower(3) base.upper(3)],'ColumnName',{'min [m]','max [m]'},'RowName',{'x','y','z'},'ColumnEditable',[true true],'Tag','pf_input');
    obj.WorkspaceTable.Layout.Row=14;obj.WorkspaceTable.Layout.Column=[1 2];obj.WorkspaceTable.CellEditCallback=@(~,~)obj.invalidate();
    obj.WorkspaceTable.Tooltip='Position bounds used by PolyFly. These values are preserved; reference tasks do not expand them automatically.';
    g=uigridlayout(sysTab,[8,2]);g.ColumnWidth={140,'1x'};g.RowSpacing=4;g.Padding=8;g.RowHeight={30,30,30,30,40,60,35,'1x'};
@@ -95,13 +97,19 @@ classdef PolyFlyWorkbench < handle
   end
   function [settings,c]=inputs(obj)
    settings=struct('start',[0;0;0],'radius',obj.Radius.Value,'period',obj.Period.Value,'duration',obj.Duration.Value, ...
-    'path',obj.PathTable.Data,'mass',obj.Mass.Value,'length',obj.CableLength.Value,'initial_slack',false);
+    'height',obj.Height.Value,'path',obj.PathTable.Data,'mass',obj.Mass.Value,'length',obj.CableLength.Value,'initial_slack',false);
    c=polyfly_single_obstacle;c.horizon=round(obj.Horizon.Value);c.margin=obj.Margin.Value;c.grid=obj.Grid.Value;
    bounds=obj.WorkspaceTable.Data;
    assert(isnumeric(bounds)&&isequal(size(bounds),[3 2])&&all(isfinite(bounds),'all')&&all(bounds(:,1)<bounds(:,2)),'PolyFly:Workspace','Enter finite min < max for x, y and z.');
    c.lower(1:3)=bounds(:,1);c.upper(1:3)=bounds(:,2);
    c.lower(4:6)=-obj.Speed.Value;c.upper(4:6)=obj.Speed.Value;
    c.lower(7:9)=-obj.Acceleration.Value;c.upper(7:9)=obj.Acceleration.Value;c.jerk_limit=obj.Jerk.Value;
+   if strcmp(obj.Trajectory.Value,'circle')
+    targetZ=settings.start(3)+settings.height;
+    assert(targetZ>=c.lower(3)-1e-12&&targetZ<=c.upper(3)+1e-12,'PolyFly:CircleHeightBounds', ...
+     'Circle height %.3f m puts the trajectory at z = %.3f m outside Environment bounds [%.3f, %.3f] m. Increase z max on the Environment tab.', ...
+     settings.height,targetZ,c.lower(3),c.upper(3));
+   end
    if strcmp(obj.Trajectory.Value,'polyfly')
     tokens=regexp(strtrim(obj.Goal.Value),'[,;\s]+','split');v=str2double(tokens);
     assert(numel(v)==3&&all(isfinite(v)),'PolyFly:Goal','Enter three finite goal coordinates: x y z.');c.goal=v(:);
@@ -151,13 +159,19 @@ classdef PolyFlyWorkbench < handle
   end
   function doRun(obj)
    assert(~isempty(obj.Prepared),'PolyFly:NotPrepared','Plan first; parameter changes require replanning.');
-   prepared=obj.Prepared;obj.say('Running the single-quadrotor point-mass simulation...');
+   prepared=obj.Prepared;
+   if obj.PublishROS.Value
+    obj.say('Waiting for the first RViz depth image before starting the flight...');
+   else
+    obj.say('Running the single-quadrotor point-mass simulation...');
+   end
    out=fullfile(obj.Root,'results','polyfly_interactive','gui_runs',char(datetime('now','Format','yyyyMMdd_HHmmss_SSS')));
    report=run_rotortm_demo('Scenario','pointmass','Trajectory',prepared.workflow.source_kind,'PreparedTrajectory',prepared, ...
     'PayloadMass',prepared.config.mass_load,'CableLength',prepared.config.cable_length, ...
-    'PublishROS',obj.PublishROS.Value,'ConnectROS',obj.PublishROS.Value,'RealTime',obj.RealTime.Value,'Visualize',false,'OutputDir',out);
-   style=pf_visual_style;obj.LastReport=report;d=load(fullfile(out,'history.mat'),'data');obj.plotScene(prepared);
-   plot3(obj.Axes,d.data{1}(1,:),d.data{1}(2,:),d.data{1}(3,:),'Color',style.actual,'LineWidth',1.3,'DisplayName','Actual payload','Tag','pf_actual');legend(obj.Axes,'show','Location','best');
+    'PublishROS',obj.PublishROS.Value,'ConnectROS',obj.PublishROS.Value,'WaitForDepthView',obj.PublishROS.Value, ...
+    'RealTime',obj.RealTime.Value,'Visualize',false,'OutputDir',out);
+   obj.LastReport=report;d=load(fullfile(out,'history.mat'),'data');
+   obj.plotScene(prepared,d.data{1}(1:3,:));
    assert(report.passed,'PolyFly:FlightFailed','Simulation finished but validation failed. See the results directory.');
    obj.say(sprintf('Passed: RMSE %.3f m; endpoint tracking %.3f mm; requested-goal error %.1f mm. Results: %s',report.rmse,report.endpoint_error*1000,report.requested_goal_error*1000,out));
   end
@@ -181,7 +195,7 @@ classdef PolyFlyWorkbench < handle
   function doPlace(obj)
    assert(~strcmp(obj.Trajectory.Value,'polyfly'),'PolyFly:ReferenceRequired','This button requires a Circle or Min Derivative reference.');
    [settings,~]=obj.inputs();nominal=pf_nominal(obj.Trajectory.Value,settings);point=obj.referencePoint(nominal);
-   obj.Environment.Value='single';obj.ObstaclesTable.Data=[point(1:2)' 0 .25 .35 3];obj.invalidate();obj.doPreview();
+   obj.Environment.Value='single';obj.ObstaclesTable.Data=[point(1:2)' point(3) .25 .35 3];obj.invalidate();obj.doPreview();
   end
   function point=referencePoint(~,nominal)
    p=nominal.state(1:3,:);score=min(vecnorm(p-p(:,1)),vecnorm(p-p(:,end)));
@@ -204,7 +218,7 @@ classdef PolyFlyWorkbench < handle
    forestMode=strcmp(obj.Environment.Value,'forest');
    for control={obj.Seed,obj.Count,obj.MinSize,obj.MaxSize,obj.Spacing},control{1}.Enable=obj.onOff(forestMode);end
    circleMode=strcmp(obj.Trajectory.Value,'circle');minMode=strcmp(obj.Trajectory.Value,'minimum_derivative');
-   obj.Radius.Enable=obj.onOff(circleMode);obj.Period.Enable=obj.onOff(circleMode);obj.Duration.Enable=obj.onOff(circleMode);
+   obj.Radius.Enable=obj.onOff(circleMode);obj.Period.Enable=obj.onOff(circleMode);obj.Duration.Enable=obj.onOff(circleMode);obj.Height.Enable=obj.onOff(circleMode);
    obj.PathTable.Enable=obj.onOff(minMode);obj.Goal.Enable=obj.onOff(strcmp(obj.Trajectory.Value,'polyfly'));obj.Policy.Enable=obj.onOff(~strcmp(obj.Trajectory.Value,'polyfly'));
    obj.PreviewButton.Enable='on';obj.PlanButton.Enable='on';obj.GenerateButton.Enable='on';obj.PlaceButton.Enable=obj.onOff(~strcmp(obj.Trajectory.Value,'polyfly'));
    obj.RunButton.Enable=obj.onOff(~isempty(obj.Prepared));
@@ -234,7 +248,7 @@ classdef PolyFlyWorkbench < handle
   end
   function sketch=inputSketch(obj)
    settings=struct('start',[0;0;0],'radius',obj.Radius.Value,'period',obj.Period.Value, ...
-    'duration',obj.Duration.Value,'path',obj.PathTable.Data);
+    'duration',obj.Duration.Value,'height',obj.Height.Value,'path',obj.PathTable.Data);
    tokens=regexp(strtrim(obj.Goal.Value),'[,;\s]+','split');goal=str2double(tokens);
    sketch=pf_input_sketch(obj.Trajectory.Value,settings,goal);
   end
@@ -242,7 +256,8 @@ classdef PolyFlyWorkbench < handle
    info=pf_passage_diagnostics(c);
    obj.say(sprintf('Source A*: sampled obstacle edges; occupancy radius %.3f m; grid %.3f m.',info.occupancy_radius,info.grid));
   end
-  function plotScene(obj,prepared)
+  function plotScene(obj,prepared,actual)
+   if nargin<3,actual=zeros(3,0);end
    ax=obj.Axes;[az,el]=view(ax);oldView=[az el];style=pf_visual_style;
    % Reset also removes hidden obstacle and endpoint graphics.
    cla(ax,'reset');ax.Color='w';hold(ax,'on');
@@ -256,22 +271,43 @@ classdef PolyFlyWorkbench < handle
    end
    faces=[1 2 3 4;5 6 7 8;1 2 6 5;2 3 7 6;3 4 8 7;4 1 5 8];
    corners=[-1 -1 -1;1 -1 -1;1 1 -1;-1 1 -1;-1 -1 1;1 -1 1;1 1 1;-1 1 1];
-   for k=1:size(data,1)
-    if all(isfinite(data(k,:)))&&all(data(k,4:6)>0)
-     patch(ax,'Vertices',corners.*data(k,4:6)/2+data(k,1:3),'Faces',faces,'FaceColor',style.obstacle,'FaceAlpha',.3,'EdgeColor',[.2 .4 .5],'HandleVisibility','off');
-    end
+   if isempty(data),data=zeros(0,6);end
+   boxes=data(all(isfinite(data),2)&all(data(:,4:6)>0,2),:);
+   halfSize=boxes(:,4:6)/2;
+   for k=1:size(boxes,1)
+    patch(ax,'Vertices',corners.*halfSize(k,:)+boxes(k,1:3),'Faces',faces,'FaceColor',style.obstacle,'FaceAlpha',.3,'EdgeColor',[.2 .4 .5],'HandleVisibility','off');
    end
+   scenePoints=[sketch.guide,sketch.start,sketch.goal,sketch.waypoints,actual, ...
+    (boxes(:,1:3)-halfSize)',(boxes(:,1:3)+halfSize)'];
    p=sketch.guide;plot3(ax,p(1,:),p(2,:),p(3,:),'--','Color',style.guide,'LineWidth',1.1,'DisplayName','Input guide','Tag','pf_guide');
    if ~isempty(prepared)&&~isempty(prepared.handle)
     t=unique([0:.04:prepared.finish,prepared.finish]);p=zeros(3,numel(t));
     for k=1:numel(t),s=prepared.handle(t(k),[]);p(:,k)=s.pos_des;end
     plot3(ax,p(1,:),p(2,:),p(3,:),'Color',style.reference,'LineWidth',2.2,'DisplayName','Reference trajectory','Tag','pf_reference');
+    scenePoints=[scenePoints,p];
    end
    p=sketch.waypoints;
    if ~isempty(p),scatter3(ax,p(1,:),p(2,:),p(3,:),52,style.waypoint,'o','LineWidth',1.5,'DisplayName','Waypoints','Tag','pf_waypoints');end
    p=sketch.start;scatter3(ax,p(1),p(2),p(3),75,style.start,'o','LineWidth',1.8,'DisplayName','Start','Tag','pf_start');
    p=sketch.goal;scatter3(ax,p(1),p(2),p(3),120,style.goal,'pentagram','filled','DisplayName','Goal','Tag','pf_goal');
-   axis(ax,'equal');axis(ax,'padded');grid(ax,'on');xlabel(ax,'x (m)');ylabel(ax,'y (m)');zlabel(ax,'z (m)');view(ax,oldView);
+   if ~isempty(actual)
+    plot3(ax,actual(1,:),actual(2,:),actual(3,:),'Color',style.actual,'LineWidth',1.3,'DisplayName','Actual payload','Tag','pf_actual');
+   end
+   % Fit the plotted geometry once. Rotation must not expand the data limits.
+   scenePoints=scenePoints(:,all(isfinite(scenePoints),1));
+   lower=min(scenePoints,[],2);upper=max(scenePoints,[],2);
+   span=upper-lower;sceneSpan=max(span);
+   if sceneSpan==0,sceneSpan=1;end
+   center=lower+span/2;
+   extent=max(1.12*span,0.10*sceneSpan);
+   limits=[center-extent/2,center+extent/2];
+   axis(ax,reshape(limits.',1,[]));
+   ax.DataAspectRatio=[1,1,1];
+   ax.PlotBoxAspectRatio=extent.'/max(extent);
+   grid(ax,'on');xlabel(ax,'x (m)');ylabel(ax,'y (m)');zlabel(ax,'z (m)');
+   view(ax,oldView);
+   % Keep framing automatic as the view direction or preview size changes.
+   ax.CameraViewAngleMode='auto';
    title(ax,'Input guide / reference / actual payload');legend(ax,'show','Location','best');
    ax.XColor='k';ax.YColor='k';ax.ZColor='k';drawnow;
   end
