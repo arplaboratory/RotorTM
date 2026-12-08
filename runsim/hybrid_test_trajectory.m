@@ -114,7 +114,7 @@ time      = starttime;  % current time
 max_iter  = ceil(time_tol / cstep);      % max iteration
 
 for qn = 1:nquad
-    x0{qn}    = init_state(start{qn}, 0);
+    x0{qn}    = init_state(start{qn}, options.InitialYaw);
 end
 
 x = [loadstart(1:3);0;0;0;start{1};0;0;0;x0{qn}(7:end)]; %Temporary setting for point mass simulation
@@ -135,18 +135,47 @@ quad_dim_num = 13;
 global cable_is_slack;
 cable_is_slack = ~istaut(x(1:3), x(7:9),pl_params.cable_length);
 
+initialMotion = [];
+if isfield(options, 'InitialMotion'), initialMotion = options.InitialMotion; end
+if ~isempty(initialMotion)
+    assert(norm(initialMotion.states(:,end) - x) < 1e-9, ...
+        'RotorTM:InitialMotionState', 'Prescribed motion must end at the initial dynamics state.');
+    initialState = initialMotion.states(:,1);
+else
+    initialState = x;
+end
 if ~isempty(options.InitialFrameHook)
     if options.PublishROS
-        publishSystem(x(1:3), x(7:19));
+        publishSystem(initialState(1:3), initialState(7:19));
     end
-    options.InitialFrameHook(x);
+    options.InitialFrameHook(initialState);
     diagnostics.clock = tic;
+end
+
+% Play prescribed setup frames without adding them to the integrated flight history.
+if ~isempty(initialMotion)
+    for k = 1:numel(initialMotion.time)-1
+        frameClock = tic;
+        frameTime = initialMotion.time(k);
+        state = initialMotion.states(:,k);
+        if options.PublishROS, publishSystem(state(1:3), state(7:19)); end
+        if ~isempty(options.ReferenceUpdate), options.ReferenceUpdate(frameTime, state); end
+        if ~isempty(options.FrameHook), options.FrameHook(frameTime, state, [], toc(diagnostics.clock)); end
+        if options.RealTime
+            pause(max(0, initialMotion.time(k+1) - frameTime - toc(frameClock)));
+        end
+    end
+    time = initialMotion.time(end);
 end
 
 %% ************************* RUN SIMULATION *************************
 fprintf('Simulation Running....\n')
-for iter = 1:max_iter
-    timeint = time:tstep:time+cstep;
+online = ~isempty(options.ReferenceUpdate);
+nextReference = time;
+iter = 0;
+while (~online && iter < max_iter) || (online && time < time_tol - 1e-9)
+    iter = iter + 1;
+    finish = time + cstep;
     frameClock=tic;
 
     % Inelastic collision
@@ -159,6 +188,19 @@ for iter = 1:max_iter
         [x(4:6),x(10:12)] = ptmass_inelastic_cable_collision(x(1:6), x(7:12),pl_params.mass,quad_params.mass);
     end
         
+    if online
+        % Update once per simulation frame, even if a cable event splits the frame.
+        if time >= nextReference - 1e-9
+            options.ReferenceUpdate(nextReference, x);
+            nextReference = nextReference + cstep;
+        end
+        finish = min([finish, nextReference, time_tol]);
+    end
+    timeint = time:tstep:finish;
+    if online && timeint(end) < finish - 1e-9
+        timeint(end + 1) = finish;
+    end
+
     % Simulate Dynamics 
     if cable_is_slack
         % The integration stops when the distance between robot and payload
@@ -230,7 +272,9 @@ for iter = 1:max_iter
     if wallStop, break; end
     if options.StopAtGoal && terminate_cond==3
         diagnostics.status='collision'; break;
-    elseif options.StopAtGoal && terminate_cond==1 && time>=options.MinRunTime
+    elseif options.StopAtGoal && time >= options.MinRunTime && options.GoalAllowed() && ...
+            (terminate_cond == 1 || (~isempty(options.GoalRadius) && ...
+            norm(x(1:3) - loadstop) <= options.GoalRadius))
         diagnostics.status='goal_reached'; break;
     end
     

@@ -8,6 +8,7 @@ progress('Preparing nominal trajectory...');
 previous=cd(fileparts(fileparts(mfilename('fullpath'))));cleanup=onCleanup(@()cd(previous));
 assert(ismember(policy,{'if_blocked','always'}),'PolyFly:Policy','Unknown replanning policy');
 setup=pf_pointmass_setup(settings.mass,settings.length);
+if isfield(settings,'start'),setup.start(1:3)=settings.start(:);end
 nominal=[];plan=[];
 if ~strcmp(kind,'polyfly')
  nominal=pf_nominal(kind,settings);
@@ -26,6 +27,17 @@ nominalSeconds=toc(stageClock);checkSeconds=0;routeSeconds=0;
 sourceCheck=[];replanned=false;
 if isempty(nominal)
  fn=[];finish=0;stop=c.goal;
+ if previewOnly
+  % Check the straight input guide with the hanging vehicle geometry.
+  delta=c.goal-c.start;
+  duration=max(.04,2*norm(delta));
+  guide=@(t,~)struct('pos_des',c.start+(t/duration)*delta, ...
+   'vel_des',zeros(3,1),'acc_des',zeros(3,1));
+  progress('Checking the straight input guide...');
+  stageClock=tic;
+  sourceCheck=pf_check_reference(guide,duration,c,.04);
+  checkSeconds=toc(stageClock);
+ end
 else
  fn=@(t,s)pf_nominal_reference(t,s,nominal);finish=nominal.finish;stop=nominal.stop;
  progress('Checking nominal trajectory clearance...');stageClock=tic;

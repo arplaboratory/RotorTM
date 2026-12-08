@@ -37,9 +37,26 @@ for i = 1:pt_num-1:total_traj_num+1
     A = [A;A_corr];
     b = [b;b_corr];
     
-    [coeff_curr, fval, exitflag] = quadprog(H,[],A,b,Aeq,beq,[],[],[],options);
+    if isempty(options)
+        assert(isempty(A),'RotorTM:TrajectoryOptions','Corridor-constrained Min Derivative requires Optimization Toolbox.');
+        % Solve the same equality-constrained objective in the null space.
+        columns=1./max(1,max(abs(Aeq),[],1));
+        scaled=Aeq.*columns;
+        rows=max(1e-12,vecnorm(scaled,2,2));
+        scaled=scaled./rows;
+        rhs=beq./rows;
+        particular=lsqminnorm(scaled,rhs);
+        basis=null(scaled);
+        cost=(H.*columns).*columns.';
+        result=particular-basis*lsqminnorm(basis.'*cost*basis,basis.'*cost*particular);
+        result=result+lsqminnorm(scaled,rhs-scaled*result);
+        coeff_curr=columns.'.*result;
+        exitflag=double(norm(Aeq*coeff_curr-beq,inf)<1e-5);
+    else
+        [coeff_curr,~,exitflag] = quadprog(H,[],A,b,Aeq,beq,[],[],[],options);
+    end
     if exitflag<=0 || isempty(coeff_curr) || any(~isfinite(coeff_curr))
-        error('RotorTM:TrajectoryOptimization','quadprog failed for segment %d (exitflag=%d)',i,exitflag);
+        error('RotorTM:TrajectoryOptimization','Min Derivative solve failed for segment %d (exitflag=%d)',i,exitflag);
     end
     
     coeff = [coeff;coeff_curr];

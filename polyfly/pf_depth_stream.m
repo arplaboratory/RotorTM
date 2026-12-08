@@ -24,8 +24,8 @@ nextFrame = 0;
 publish = @publishFrame;
 prime = @publishInitialFrame;
 
-    function publishInitialFrame(bodyPosition, attitude, waitForViewer)
-        prepareFrame(bodyPosition, attitude);
+    function publishInitialFrame(bodyPosition, attitude, waitForViewer, varargin)
+        prepareFrame(bodyPosition, attitude, varargin{:});
         nextFrame = 1 / camera.frameRate;
         if ~waitForViewer
             sendFrame();
@@ -51,17 +51,21 @@ prime = @publishInitialFrame;
             'RViz did not display the initial depth image. Open the PolyFly RViz window and try Run again.');
     end
 
-    function publishFrame(simTime, bodyPosition, attitude)
+    function publishFrame(simTime, bodyPosition, attitude, varargin)
         if simTime + 1e-9 < nextFrame
             return
         end
         nextFrame = simTime + 1 / camera.frameRate;
-        prepareFrame(bodyPosition, attitude);
+        prepareFrame(bodyPosition, attitude, varargin{:});
         sendFrame();
     end
 
-    function prepareFrame(bodyPosition, attitude)
-        [depth, position, orientation] = pf_render_depth(camera, bodyPosition, attitude);
+    function prepareFrame(bodyPosition, attitude, captured)
+        if nargin<3
+            [depth,position,orientation]=pf_render_depth(camera,bodyPosition,attitude);
+        else
+            depth=captured.image;position=captured.position;orientation=captured.orientation;
+        end
         raw = rosWriteImage(raw, depth, 'Encoding', '32FC1');
         transform.Transform.Translation.X = position(1);
         transform.Transform.Translation.Y = position(2);

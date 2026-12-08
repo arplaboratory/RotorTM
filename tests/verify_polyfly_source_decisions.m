@@ -41,11 +41,15 @@ try
  manual=base;manual.seed_path=[base.start,base.goal];manual=pf_task_config(manual,setup,[]);
  assert(isfield(manual,'seed_path'));
  ui=PolyFlyWorkbench('off');uiCleanup=onCleanup(@()delete(ui.Window));
- expectedBounds=[-5 5;-5 5;base.lower(3) base.upper(3)];
- assert(isequal(ui.WorkspaceTable.Data,expectedBounds));
+ assert(isequal(ui.WorkspaceTable.Data,[-5 18;-5 5;base.lower(3) base.upper(3)]));
+ ui.Trajectory.Value='circle';ui.kindChanged();
+ assert(isequal(ui.WorkspaceTable.Data,[-5 5;-5 5;base.lower(3) base.upper(3)]));
  bounds=ui.WorkspaceTable.Data;bounds(1,:)=[0,3];ui.WorkspaceTable.Data=bounds;
  [~,fromUi]=ui.inputs;assert(fromUi.lower(1)==0&&fromUi.upper(1)==3);
- report.checks{end+1}='U02 GUI: source default workspace is visible, editable and preserved';
+ ui.Trajectory.Value='polyfly';ui.kindChanged();ui.Goal.Value='2 0 0.389';
+ bounds=ui.WorkspaceTable.Data;bounds(1,:)=[0,3];ui.WorkspaceTable.Data=bounds;
+ [~,fromUi]=ui.inputs;assert(fromUi.lower(1)==0&&fromUi.upper(1)==3);
+ report.checks{end+1}='U02 GUI: each task workspace is editable and preserved';
  report.passed=true;
 catch ex
  report.error=struct('id',ex.identifier,'message',ex.message,'stack',{ex.stack});

@@ -1,6 +1,7 @@
-function [pubs,messages]=pf_publish_scene(plan,reference,sketch)
+function [pubs,messages]=pf_publish_scene(plan,reference,sketch,prefix)
 if nargin<2,reference=@(t,s)pf_reference(t,s,plan);end
 if nargin<3,sketch=struct('start',plan.config.start,'goal',plan.config.goal,'waypoints',zeros(3,0),'guide',[plan.config.start,plan.config.goal]);end
+if nargin<4,prefix=zeros(3,0);end
 style=pf_visual_style;
 % A latched MarkerArray shares the existing RViz system display.
 pub=rospublisher('/system/marker','visualization_msgs/MarkerArray','DataFormat','struct','IsLatching',true);
@@ -8,7 +9,7 @@ array=rosmessage(pub);
 for k=1:numel(plan.config.obstacles)
  array.Markers(k)=boxMarker(plan.config.obstacles(k),'polyfly_obstacle',k,[0.3,0.65,0.8,0.5]);
 end
-array.Markers(end+1)=groundMarker(pf_ground_geometry);
+array.Markers(end+1)=groundMarker(pf_ground_geometry(plan.config));
 primitives=pf_sketch_primitives(sketch);
 for k=1:numel(primitives)
  item=primitives(k);marker=rosmessage('visualization_msgs/Marker','DataFormat','struct');
@@ -21,15 +22,18 @@ for k=1:numel(primitives)
  array.Markers(end+1)=marker;
 end
 send(pub,array);
-% Publish the complete planned path, so it is visible before flight starts.
+% Offline modes publish their complete plan. Online modes update the same marker.
 pathPub=rospublisher('/polyfly/reference','visualization_msgs/Marker','DataFormat','struct','IsLatching',true);
-m=init_marker_msg(pathPub,4,0,'simulator',[0.015,0.015,0.015],[1,style.reference]);m.Ns='polyfly_reference';
-t=unique([0:0.02:plan.time(end),plan.time(end)]);point=rosmessage('geometry_msgs/Point','DataFormat','struct');m.Points=repmat(point,numel(t),1);
-for k=1:numel(t)
- s=reference(t(k),[]);m.Points(k).X=s.pos_des(1);m.Points(k).Y=s.pos_des(2);m.Points(k).Z=s.pos_des(3);
+m=init_marker_msg(pathPub,4,0,'simulator',[0.029,0.029,0.029],[1,style.reference]);m.Ns='polyfly_reference';
+if ~isempty(reference)
+ t=unique([0:0.02:plan.time(end),plan.time(end)]);point=rosmessage('geometry_msgs/Point','DataFormat','struct');m.Points=repmat(point,numel(t)+size(prefix,2),1);
+ p=prefix;
+ for k=1:numel(t),s=reference(t(k),[]);p(:,end+1)=s.pos_des;end
+ for k=1:size(p,2),m.Points(k).X=p(1,k);m.Points(k).Y=p(2,k);m.Points(k).Z=p(3,k);end
 end
 m.Header.Stamp.Sec=uint32(m.Header.Stamp.Sec);m.Header.Stamp.Nsec=uint32(m.Header.Stamp.Nsec);
-send(pathPub,m);pubs={pub,pathPub};messages={array,m};
+if ~isempty(reference),send(pathPub,m);end
+pubs={pub,pathPub};messages={array,m};
 end
 
 function marker=groundMarker(ground)

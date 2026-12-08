@@ -1,0 +1,5 @@
+[
+  {"speed": 3, "acceleration": 1.5, "epoch": 28, "success_percent": 85, "bundle": "camera_dr_3ms_bundle.tar.gz", "dataset": "forests_long_camera_dr", "model_dir": "model"},
+  {"speed": 4, "acceleration": 1.5, "epoch": 7, "success_percent": 78.3, "bundle": "vmhi_camera_dr_bundle.tar.gz", "dataset": "forests_long_vmhi_camera_dr", "model_dir": "model-4ms"},
+  {"speed": 6, "acceleration": 2, "epoch": 26, "success_percent": 71.7, "bundle": "vvhi_camera_dr_bundle.tar.gz", "dataset": "forests_long_vvhi_camera_dr", "model_dir": "model-6ms"}
+]

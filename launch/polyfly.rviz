@@ -61,9 +61,17 @@ Visualization Manager:
     - Class: rviz/Marker
       Enabled: true
       Marker Topic: /polyfly/reference
-      Name: Complete PolyFly reference
+      Name: PolyFly baseline
       Namespaces:
         polyfly_reference: true
+      Queue Size: 10
+      Value: true
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /spartan/reference
+      Name: Spartan prediction
+      Namespaces:
+        spartan_reference: true
       Queue Size: 10
       Value: true
   Enabled: true

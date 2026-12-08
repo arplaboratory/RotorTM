@@ -38,12 +38,7 @@ if nargin~=2
     ramp_t = omega_des/alpha_des;
     duration = circle_duration;
 
-    if climb_h > 0
-        % Quintic vertical takeoff staying within conservative vel/acc/jerk limits.
-        climb_t = max([0.5, 1.875*climb_h/0.4, sqrt((10/sqrt(3))*climb_h/0.3), (60*climb_h/0.6)^(1/3)]);
-    else
-        climb_t = 0;
-    end
+    [~,climb_t] = rotortm_vertical_climb(0,start,climb_h);
     
     %zinitial = [0 Radius/2 0 0 0 0]';
     %zinitial = [init_pos(3) 0 0 end_pos(3) 0 0]';
@@ -77,18 +72,14 @@ else
     %                  0 1  2*(t)   3*(t)^2 4*(t)^3 5*(t)^4;
     %                  0 0  2       6*(t)   12*(t)^2 20*(t)^3];
     if t < climb_t
-        u = max(0, t) / climb_t;
-        z_pos = start(3) + climb_h * (10*u^3 - 15*u^4 + 6*u^5);
-        z_vel = climb_h * (30*u^2 - 60*u^3 + 30*u^4) / climb_t;
-        z_acc = climb_h * (60*u - 180*u^2 + 120*u^3) / climb_t^2;
-        z_jrk = climb_h * (60 - 360*u + 360*u^2) / climb_t^3;
-        pos = [start(1); start(2); z_pos];
-        last_pos = pos;
-        vel = [0; 0; z_vel];
-        acc = [0; 0; z_acc];
-        jrk = [0; 0; z_jrk];
-        yaw = 0;
-        yawdot = 0;
+        climb=rotortm_vertical_climb(t,start,climb_h);
+        pos=climb.pos_des;
+        last_pos=pos;
+        vel=climb.vel_des;
+        acc=climb.acc_des;
+        jrk=climb.jrk_des;
+        yaw=climb.qd_yaw_des;
+        yawdot=climb.qd_yawdot_des;
     elseif t < tf
         tc = t - climb_t;
         if tc<=ramp_t % ramping up the circle

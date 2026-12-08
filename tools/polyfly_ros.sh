@@ -55,7 +55,7 @@ write_network() {
 }
 
 wait_for_ros() {
-    local pid="$1" message="$2" deadline=$((SECONDS + 20))
+    local pid="$1" message="$2" deadline=$((SECONDS + 45))
     shift 2
     until timeout 2 "$@" >/dev/null 2>&1; do
         if [[ -f "$session/stop" ]]; then exit 0; fi
@@ -71,6 +71,10 @@ close_session() {
     if [[ -n "$rviz_pid" ]]; then
         kill -TERM "$rviz_pid" 2>/dev/null || true
         wait "$rviz_pid" || true
+    fi
+    if [[ -n "$reference_pid" ]]; then
+        kill -TERM "$reference_pid" 2>/dev/null || true
+        wait "$reference_pid" || true
     fi
     if [[ -n "$master_pid" ]]; then
         kill -TERM "$master_pid" 2>/dev/null || true
@@ -90,6 +94,7 @@ case "$mode" in
             exit 1
         fi
         master_pid=''
+        reference_pid=''
         rviz_pid=''
         trap close_session EXIT
         trap 'exit 0' INT TERM
@@ -98,13 +103,18 @@ case "$mode" in
         roscore -p "$port" &
         master_pid=$!
         wait_for_ros "$master_pid" 'The ROS master did not start.' rosnode list
-        roslaunch -p "$port" RotorTM polyfly.launch &
+        # Use the known node paths so roslaunch need not scan the Windows worktree.
+        /opt/ros/noetic/lib/tf2_ros/static_transform_publisher \
+            0 0 0 0 0 0 world simulator __name:=polyfly_reference_frame &
+        reference_pid=$!
+        /usr/bin/python3 "$repo/tools/polyfly_rviz.py" "$repo/launch/polyfly.rviz" __name:=polyfly_rviz &
         rviz_pid=$!
-        wait_for_ros "$rviz_pid" 'RViz did not register. Check WSLg and the ROS launch output.' rosnode ping -c 1 /polyfly_rviz
+        wait_for_ros "$rviz_pid" 'RViz did not register. Check WSLg and the ROS launch output.' \
+            bash -o pipefail -c 'rosnode list | grep -Fxq /polyfly_rviz'
         write_network "$session/network.tmp"
         mv -- "$session/network.tmp" "$session/network.env"
         while [[ ! -f "$session/stop" ]]; do
-            if ! kill -0 "$master_pid" "$rviz_pid" 2>/dev/null; then
+            if ! kill -0 "$master_pid" "$reference_pid" "$rviz_pid" 2>/dev/null; then
                 echo 'A ROS session process exited before MATLAB closed.' >&2
                 exit 1
             fi

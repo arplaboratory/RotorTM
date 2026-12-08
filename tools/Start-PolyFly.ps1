@@ -2,12 +2,16 @@ param(
     [ValidateSet('Gui','Test','Replay')][string]$Action = 'Gui',
     [string]$MatlabExe,
     [switch]$WithRViz,
+    [switch]$SpartanHandoff,
     [switch]$UseROS,
     [string]$HistoryFile
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 
+if ($SpartanHandoff -and $Action -ne 'Gui') {
+    throw '-SpartanHandoff requires -Action Gui.'
+}
 if ($WithRViz -and ($Action -ne 'Gui' -or $UseROS)) {
     throw '-WithRViz starts a ROS session for the GUI. Use it with -Action Gui and omit -UseROS.'
 }
@@ -31,7 +35,7 @@ $network = Join-Path $repo 'runtime\ros_network.env'
 $session = $null
 $rosProcess = $null
 $repoForMatlab = $repo.Replace('\','/').Replace("'","''")
-if ($Action -ne 'Replay') {
+if ($Action -eq 'Test') {
     & (Join-Path $PSScriptRoot 'Setup-PolyFlyCasadi.ps1')
 }
 
@@ -92,7 +96,9 @@ try {
 
     switch ($Action) {
         'Gui' {
-            $matlabArgs = @('-desktop','-sd',$repo,'-r',"workbench=run_rotortm_gui('polyfly');")
+            $startup = "workbench=run_rotortm_gui('polyfly');"
+            if ($SpartanHandoff) { $startup = 'workbench=start_spartan_handoff;' }
+            $matlabArgs = @('-desktop','-sd',$repo,'-r',$startup)
             if ($WithRViz) {
                 Write-Host 'RViz is ready. Starting the MATLAB Workbench...'
                 $matlabArgs = @('-wait') + $matlabArgs

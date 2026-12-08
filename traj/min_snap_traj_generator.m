@@ -43,7 +43,10 @@ if nargin ~= 2
     %% Optimization
     
     % Setting optimization settings
-    opoptions = optimoptions('quadprog','Display','off','MaxIterations',traj_constant.max_iteration,'OptimalityTolerance',1e-6,'StepTolerance',1e-6,'ConstraintTolerance',1e-6);
+    opoptions = [];
+    if exist('quadprog','file') && exist('optimoptions','file')
+        opoptions = optimoptions('quadprog','Display','off','MaxIterations',traj_constant.max_iteration,'OptimalityTolerance',1e-6,'StepTolerance',1e-6,'ConstraintTolerance',1e-6);
+    end
     % Time allocation(with or without optimizing the time allocation)
     T_seg_c = allocate_time(finalpath,traj_constant.max_vel,traj_constant.max_acc);
     T_seg = T_seg_c;

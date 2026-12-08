@@ -16,8 +16,8 @@ marker_msg = rosmessage(pubhandle);
 % ROS markers require a valid identity orientation even for line/path types.
 marker_msg.Pose.Orientation.W=1;
 time = rostime("now");
-marker_msg.Header.Stamp.Sec = time.Sec;
-marker_msg.Header.Stamp.Nsec = time.Nsec;
+marker_msg.Header.Stamp.Sec = uint32(time.Sec);
+marker_msg.Header.Stamp.Nsec = uint32(time.Nsec);
 
 switch nargin
     
