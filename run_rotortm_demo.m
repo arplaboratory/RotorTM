@@ -153,8 +153,12 @@ end
    if args.PublishROS && sampleCount>1 && frameGap>5
     error('RotorTM:PublishGap','No simulation publication for %.3f seconds',frameGap);
    end
-   proc=System.Diagnostics.Process.GetCurrentProcess(); proc.Refresh();
-   fprintf(resourceFile,'%.6f,%.6f,%.0f,%.6f,%.6f\n',wall,time,double(proc.WorkingSet64),proc.TotalProcessorTime.TotalSeconds,wall-lastFrameWall);
+   bytes=NaN;cpu=NaN;
+   if ispc
+    proc=System.Diagnostics.Process.GetCurrentProcess(); proc.Refresh();
+    bytes=double(proc.WorkingSet64);cpu=proc.TotalProcessorTime.TotalSeconds;
+   end
+   fprintf(resourceFile,'%.6f,%.6f,%.0f,%.6f,%.6f\n',wall,time,bytes,cpu,wall-lastFrameWall);
    lastResource=wall;
   end
   lastFrameWall=wall;
