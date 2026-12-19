@@ -1,4 +1,32 @@
-## Quick start
+# PolyFly in MATLAB Online
+
+Run a suspended-payload flight in your browser with a MathWorks account. No local MATLAB, ROS or WSL installation is needed.
+
+[![Open in MATLAB Online][online-badge]](https://matlab.mathworks.com/)
+
+**First visit** · Sign in. If you have the [ZIP distribution](doc/matlab-online.md), upload it to MATLAB Drive and follow the unpacking instructions. For a published GitHub checkout, paste the following into the MATLAB Online Command Window from a writable folder. The lab repository opens on `Python/ROS` by default, so select the PolyFly branch explicitly (R2026a or later).
+
+```matlab
+repo = gitclone("https://github.com/arplaboratory/RotorTM.git","RotorTM-PolyFly", ...
+    Branch="users/edison/add_polyfly",SingleBranch=true);
+cd(repo.WorkingFolder)
+open("examples/demo_polyfly_single.m")
+```
+
+Once the files are in MATLAB Drive, open the project folder and run any command below. If you opened a script in the editor, click **Run**.
+
+| Example | What to expect | Command from the project root |
+| --- | --- | --- |
+| [Single obstacle](examples/demo_polyfly_single.m) | Fly around a wall | `run("examples/demo_polyfly_single.m")` |
+| [Forest](examples/demo_polyfly_forest.m) | Navigate three obstacles with seed 42 | `run("examples/demo_polyfly_forest.m")` |
+| [Circle](examples/demo_circle.m) | Test the simulator without a solver | `run("examples/demo_circle.m")` |
+| [Workbench](examples/demo_workbench.m) | Adjust a scene, click **Plan**, then **Run**. Requires live IPOPT | `run("examples/demo_workbench.m")` |
+
+[online-badge]: https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg
+
+The obstacle scripts try live planning first. Set `mode = "saved"` to skip the native solver download and simulate a verified reference. Both modes compute a fresh flight and show the measured clearance. See [online setup, solver modes and verification](doc/matlab-online.md).
+
+## Desktop quick start
 
 ### Prerequisites
 
