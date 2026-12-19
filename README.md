@@ -15,6 +15,8 @@ open("examples/demo_polyfly_single.m")
 
 Once the files are in MATLAB Drive, open the project folder and run any command below. If you opened a script in the editor, click **Run**.
 
+**For the interactive controls**, run `run("examples/demo_workbench.m")`. The Workbench has Trajectory, Environment and System tabs. The other three scripts run a preset and open a four-panel flight report.
+
 | Example | What to expect | Command from the project root |
 | --- | --- | --- |
 | [Single obstacle](examples/demo_polyfly_single.m) | Fly around a wall | `run("examples/demo_polyfly_single.m")` |

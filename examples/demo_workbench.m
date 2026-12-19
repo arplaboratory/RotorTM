@@ -8,3 +8,7 @@ app.PublishROS.Value = false;
 app.PublishROS.Tag = 'pf_online_ros';
 app.PublishROS.Enable = 'off';
 app.RealTime.Value = false;
+% Keep the action buttons visible when the browser clips a tall figure.
+app.Radius.Parent.Scrollable = 'on';
+app.Window.Position(4) = min(730,app.Window.Position(4));
+app.Window.Position(2) = max(10,app.Window.Position(2));

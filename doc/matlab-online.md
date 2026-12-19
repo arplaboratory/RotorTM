@@ -14,6 +14,14 @@ run("examples/demo_polyfly_single.m")
 
 Start with Circle to verify Java/YAML loading, the controller and MATLAB graphics without downloading solver binaries. The obstacle examples use a 70 g payload on a 0.5 m cable and a target of [2.5, 0, 0] m. The forest uses three obstacles and seed 42. The Workbench requires live planning. ROS, RViz and the depth camera stay off. Min Derivative in the Workbench requires Optimization Toolbox.
 
+## Open the interactive Workbench
+
+Run `run("examples/demo_workbench.m")` from the project root. This opens the same PolyFly Workbench as the desktop launcher. The online entry disables ROS publishing and starts with real-time playback off. The three preset scripts instead open a flight report in the Figures panel.
+
+For the default direct trajectory, click **2 Check / plan with PolyFly** followed by **3 Run verified trajectory**. Preview applies to nominal trajectories such as Circle. Use **Top / 3D view** to change the viewing angle. After editing a parameter, plan again before running.
+
+![Interactive Workbench after live planning and simulation in MATLAB Online](polyfly-online-workbench.png)
+
 ## Choose the planning mode
 
 Edit `mode` at the top of either obstacle script, then run the whole file.
@@ -42,6 +50,16 @@ Each script prints `report.output_dir`. Open `summary.json` for the pass flag, `
 
 ## Verification and publishing
 
+In a MATLAB Online R2026b Update 2 Linux session, the first CasADi setup and IPOPT probe took 34.1 s. Both example scripts selected live planning. These measurements are from one session and include different workspace bounds for the Workbench and script presets.
+
+| Live run | IPOPT time | Endpoint tracking error | Minimum sampled reference distance |
+| --- | ---: | ---: | ---: |
+| Workbench, default obstacle | 9.49 s | 0.947 mm | 0.181 m |
+| Single obstacle script | 37.42 s | 0.968 mm | 0.186 m |
+| Forest script | 56.89 s | 0.682 mm | 0.186 m |
+
+All three flight audits passed. The Workbench returned `Solved_To_Acceptable_Level`. Both scripts returned `Solve_Succeeded`. The single-obstacle solve emitted intermediate NaN warnings. The final states, controls, intervals and objective were finite. All three sampled reference minima fell below the configured 0.20 m margin.
+
 From the project root, run `addpath tests; verify_polyfly_online` for the packaged plans, mismatched scenes, geometry and Circle. Run `verify_polyfly_online(true)` to include both live optimizations. To regenerate reference data, run each obstacle example in live mode, check its report and copy only the resulting `plan.mat` to the corresponding `examples/data/single.mat` or `examples/data/forest.mat`. Repeat the saved-plan tests.
 
 The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) selects a file in a repository and has no documented branch selector. For direct buttons, publish the tested revision on the default branch of an approved public fork. Keep the lab default branch unchanged. Run the following from the project root, substituting the fork owner.
@@ -51,4 +69,4 @@ The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_
 .\tools\Set-OnlineBadges.ps1 -Repository OWNER/RotorTM
 ```
 
-The second command checks the public default branch against the local entry points and plan files before updating the README. It never pushes changes. After each release, check all four links from a clean MATLAB Drive folder. Record MATLAB release, account tier, initial download and repeat-run times, source mode and flight results. Verify that direct links open the intended files, then click **Run**. The desktop results above do not certify a browser session.
+The second command checks the public default branch against the local entry points and plan files before updating the README. It never pushes changes. After each release, check all four links from a clean MATLAB Drive folder. Record MATLAB release, account tier, initial download and repeat-run times, source mode and flight results. Verify that direct links open the intended files, then click **Run**. The cloud tests above used the ZIP distribution.
