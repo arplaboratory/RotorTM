@@ -4,13 +4,13 @@ Run a suspended-payload flight in your browser with a MathWorks account. No loca
 
 [![Open in MATLAB Online][online-badge]](https://matlab.mathworks.com/)
 
-**First visit** · Sign in. If you have the [ZIP distribution](doc/matlab-online.md), upload it to MATLAB Drive and follow the unpacking instructions. For a published GitHub checkout, paste the following into the MATLAB Online Command Window from a writable folder. The lab repository opens on `Python/ROS` by default, so select the PolyFly branch explicitly (R2026a or later).
+**First visit** · The button opens MATLAB Online. Sign in and open MATLAB Drive. If you already have the [ZIP distribution](doc/matlab-online.md), use its existing folder. To get the examples from the lab repository after publication, paste this block once into the Command Window (R2026a or later). It selects the PolyFly branch and opens the interactive Workbench script.
 
 ```matlab
-repo = gitclone("https://github.com/arplaboratory/RotorTM.git","RotorTM-PolyFly", ...
+repo = gitclone("https://github.com/arplaboratory/RotorTM.git","RotorTM-PolyFly-Git", ...
     Branch="users/edison/add_polyfly",SingleBranch=true);
 cd(repo.WorkingFolder)
-open("examples/demo_polyfly_single.m")
+open("examples/demo_workbench.m")
 ```
 
 Once the files are in MATLAB Drive, open the project folder and run any command below. If you opened a script in the editor, click **Run**.

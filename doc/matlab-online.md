@@ -62,11 +62,13 @@ All three flight audits passed. The Workbench returned `Solved_To_Acceptable_Lev
 
 From the project root, run `addpath tests; verify_polyfly_online` for the packaged plans, mismatched scenes, geometry and Circle. Run `verify_polyfly_online(true)` to include both live optimizations. To regenerate reference data, run each obstacle example in live mode, check its report and copy only the resulting `plan.mat` to the corresponding `examples/data/single.mat` or `examples/data/forest.mat`. Repeat the saved-plan tests.
 
-The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) selects a file in a repository and has no documented branch selector. For direct buttons, publish the tested revision on the default branch of an approved public fork. Keep the lab default branch unchanged. Run the following from the project root, substituting the fork owner.
+Use `arplaboratory/RotorTM` as the source for every example. Keep the lab default branch unchanged. The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) has no documented branch selector. The README uses [gitclone](https://www.mathworks.com/help/matlab/ref/gitclone.html) with `Branch="users/edison/add_polyfly"` and `SingleBranch=true`. This requires MATLAB R2026a or later and the example files to be published on that branch.
+
+The following optional maintainer check applies only if the lab later includes the examples on its default branch. Until then, leave the MATLAB Online launcher and branch command in place.
 
 ```powershell
-.\tools\Set-OnlineBadges.ps1 -Repository OWNER/RotorTM -Preview
-.\tools\Set-OnlineBadges.ps1 -Repository OWNER/RotorTM
+.\tools\Set-OnlineBadges.ps1 -Repository arplaboratory/RotorTM -Preview
+.\tools\Set-OnlineBadges.ps1 -Repository arplaboratory/RotorTM
 ```
 
 The second command checks the public default branch against the local entry points and plan files before updating the README. It never pushes changes. After each release, check all four links from a clean MATLAB Drive folder. Record MATLAB release, account tier, initial download and repeat-run times, source mode and flight results. Verify that direct links open the intended files, then click **Run**. The cloud tests above used the ZIP distribution.
