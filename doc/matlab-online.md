@@ -32,9 +32,9 @@ If downloads or native libraries are unavailable, select `"saved"` before runnin
 
 ## Interpret the results
 
-![Forest flight with the planned and simulated trajectories, tracking error and sampled distances](polyfly-online-forest.png)
+![MATLAB Online forest flight with a saved reference, simulated trajectory, tracking error and sampled distances](polyfly-online-docked.png)
 
-The figure above is from a Windows MATLAB R2025b run. The single-obstacle and forest examples passed the flight checks with endpoint tracking errors of 0.971 and 0.682 mm. The optimizer permits a 0.05 m deviation in each goal coordinate. Check `report.requested_goal_error` separately.
+MATLAB Online R2026b Update 2 on Linux passed the saved single-obstacle and forest simulations and the nominal Circle test. Endpoint tracking errors were 0.971, 0.682 and 0.631 mm respectively. The figure shows a new cloud simulation using the saved forest plan. Compare the [Windows R2025b live planning run](polyfly-online-forest.png). The optimizer permits a 0.05 m deviation in each goal coordinate. Check `report.requested_goal_error` separately.
 
 **Flight acceptance and planning margin are separate checks.** The minimum sampled reference distances in those runs were 0.185 and 0.186 m, both below the requested 0.20 m margin. The flight check requires positive sampled clearance for payload, cable and quadrotor along with the existing tracking and physical checks. Sampling does not establish continuous collision avoidance.
 

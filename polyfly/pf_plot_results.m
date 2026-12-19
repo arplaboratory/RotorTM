@@ -4,8 +4,8 @@ style=pf_visual_style;
 c=prepared.config;
 t=history.times{1};
 actual=history.data{1}(1:3,:);ref=history.desired{1}(1:3,:);
-fig=figure('Name','PolyFly | Flight report','NumberTitle','off','Color','w', ...
- 'Units','normalized','Position',[.06 .1 .82 .78]);
+% Let MATLAB dock the report within the browser viewport.
+fig=figure('Name','PolyFly | Flight report','NumberTitle','off','Color','w','WindowStyle','docked');
 if isprop(fig,'Theme'),fig.Theme='light';end
 tiles=tiledlayout(fig,2,2,'TileSpacing','compact','Padding','compact');
 status='FAILED';if report.passed,status='PASSED';end
