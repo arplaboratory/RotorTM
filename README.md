@@ -4,18 +4,18 @@ Run a suspended-payload flight in your browser with a MathWorks account. No loca
 
 [![Open in MATLAB Online][online-badge]](https://matlab.mathworks.com/)
 
-**First visit** · The button opens MATLAB Online. Sign in and open MATLAB Drive. If you already have the [ZIP distribution](doc/matlab-online.md), use its existing folder. To get the examples from the lab repository after publication, paste this block once into the Command Window (R2026a or later). It selects the PolyFly branch and opens the interactive Workbench script.
+**First visit** — Click **Open in MATLAB Online**, sign in and select **MATLAB Drive**. Paste this entire block into the **Command Window** and press Enter once (R2026a or later). It downloads the PolyFly branch into your MATLAB Drive, sets up CasADi and IPOPT, and launches the interactive Workbench. The first launch can take a few minutes.
 
 ```matlab
 repo = gitclone("https://github.com/arplaboratory/RotorTM.git","RotorTM-PolyFly-Git", ...
     Branch="users/edison/add_polyfly",SingleBranch=true);
 cd(repo.WorkingFolder)
-open("examples/demo_workbench.m")
+run("examples/demo_workbench.m")
 ```
 
-Once the files are in MATLAB Drive, open the project folder and run any command below. If you opened a script in the editor, click **Run**.
+**Next time** — Open the existing `RotorTM-PolyFly-Git` folder in MATLAB Drive and run `run("examples/demo_workbench.m")`. If you used the [ZIP distribution](doc/matlab-online.md), open its extracted folder instead.
 
-**For the interactive controls**, run `run("examples/demo_workbench.m")`. Click **Check / plan with PolyFly**, choose a viewing option above **Run verified trajectory**, then click **Run**.
+**Start a flight** — Click **Check / plan with PolyFly**, choose a viewing option above **Run verified trajectory**, then click **Run**.
 
 * **Watch live 3D** shows the aircraft, cable, payload, obstacles and forward depth in MATLAB. Pause the simulation or replay the completed flight at 0.25–4× speed.
 * **Export RViz replay** runs without the 3D window. After a successful flight in either mode, click **Show RViz ZIP**, then right-click the ZIP in **Files** and select **Download**. [Play it locally](doc/matlab-online.md#play-a-downloaded-flight-in-rviz) with ROS Noetic and RViz. Local MATLAB is optional.

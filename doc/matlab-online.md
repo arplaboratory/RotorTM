@@ -2,14 +2,14 @@
 
 [![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/)
 
-Sign in to MATLAB Online with a MathWorks account. Use the [branch-specific clone command](../README.md#polyfly-in-matlab-online) once, then open a script in `examples` and click **Run**. If the repository is already in MATLAB Drive, open the existing folder. The scripts locate the project relative to their own files.
+Sign in to MATLAB Online with a MathWorks account. Paste the [first-visit commands](../README.md#polyfly-in-matlab-online) into the Command Window once to clone the PolyFly branch and launch the Workbench. On later visits, open the existing project folder in MATLAB Drive and run `run("examples/demo_workbench.m")`. For a preset flight, open its script in `examples` and click **Run**.
 
 For a ZIP distribution, upload `RotorTM-PolyFly.zip` to a writable MATLAB Drive folder, select that folder and run the following once.
 
 ```matlab
 unzip("RotorTM-PolyFly.zip")
 cd("RotorTM-PolyFly")
-run("examples/demo_polyfly_single.m")
+run("examples/demo_workbench.m")
 ```
 
 Start with Circle to verify Java/YAML loading, the controller and MATLAB graphics without downloading solver binaries. The obstacle examples use a 70 g payload on a 0.5 m cable and a target of [2.5, 0, 0] m. The forest uses three obstacles and seed 42. The Workbench requires live planning. Min Derivative in the Workbench requires Optimization Toolbox.
@@ -87,7 +87,7 @@ All three flight audits passed. The Workbench returned `Solved_To_Acceptable_Lev
 
 From the project root, run `addpath tests; verify_polyfly_online` for the packaged plans, mismatched scenes, geometry and Circle. Run `verify_polyfly_viewer` and `verify_polyfly_playback` for the live viewer, both Workbench choices and ZIP contents. Run `verify_polyfly_online(true)` to include both live optimizations. To regenerate reference data, run each obstacle example in live mode, check its report and copy only the resulting `plan.mat` to the corresponding `examples/data/single.mat` or `examples/data/forest.mat`. Repeat the saved-plan tests.
 
-Use `arplaboratory/RotorTM` as the source for every example. Keep the lab default branch unchanged. The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) has no documented branch selector. The README uses [gitclone](https://www.mathworks.com/help/matlab/ref/gitclone.html) with `Branch="users/edison/add_polyfly"` and `SingleBranch=true`. This requires MATLAB R2026a or later and the example files to be published on that branch.
+The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) has no documented branch selector. The README uses [gitclone](https://www.mathworks.com/help/matlab/ref/gitclone.html) with `Branch="users/edison/add_polyfly"` and `SingleBranch=true` to select the PolyFly branch of `arplaboratory/RotorTM`. These options require MATLAB R2026a or later.
 
 The following optional maintainer check applies only if the lab later includes the examples on its default branch. Until then, leave the MATLAB Online launcher and branch command in place.
 
