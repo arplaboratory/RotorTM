@@ -2,13 +2,13 @@
 
 Run a suspended-payload flight in your browser with a MathWorks account. No local MATLAB, ROS or WSL installation is needed.
 
-[![Open in MATLAB Online][online-badge]](https://matlab.mathworks.com/)
+[![Open in MATLAB Online][online-badge]](https://matlab.mathworks.com/open/matlabdrive/v1?namespace=SHARED&id=341ec623-e767-4310-a15b-c80356090b27&file=StartPolyFly.m)
 
-1. Download [StartPolyFly.m](StartPolyFly.m) using **Download raw file** on GitHub.
-2. Click **Open in MATLAB Online**, sign in and upload the script to MATLAB Drive.
-3. Open `StartPolyFly.m` and click **Run**. The first run clones the lab's `users/edison/add_polyfly` branch and sets up CasADi and IPOPT. This can take a few minutes.
+1. Click **Open in MATLAB Online** and sign in.
+2. Review the [shared launcher](https://drive.mathworks.com/sharing/341ec623-e767-4310-a15b-c80356090b27/StartPolyFly.m). If you trust it, tick the checkbox and select **Save a Copy**. MATLAB opens `StartPolyFly.m`.
+3. Click **Run** in the editor. The launcher clones the lab's `users/edison/add_polyfly` branch, sets up CasADi and IPOPT, and opens the Workbench. The first run can take a few minutes.
 
-**Next time** — Click **Run** in `StartPolyFly.m` again. It reuses `RotorTM-PolyFly-Git` in MATLAB Drive and leaves edits and results in place. See [setup and troubleshooting](doc/matlab-online.md) for other ways to start.
+**Next time** — Open your saved `PolyFly-Launcher/StartPolyFly.m` in MATLAB Drive and click **Run**. It reuses `RotorTM-PolyFly-Git` and leaves edits and results in place. See [other ways to start](doc/matlab-online.md#other-ways-to-start) if the button is unavailable.
 
 **Start a flight** — Click **Check / plan with PolyFly**, choose a viewing option above **Run verified trajectory**, then click **Run**.
 

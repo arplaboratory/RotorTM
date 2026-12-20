@@ -1,8 +1,10 @@
 # PolyFly in MATLAB Online
 
-[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/)
+[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/matlabdrive/v1?namespace=SHARED&id=341ec623-e767-4310-a15b-c80356090b27&file=StartPolyFly.m)
 
-Follow the [quick start](../README.md#polyfly-in-matlab-online) with a MathWorks account and MATLAB Online R2026a or later. Review [StartPolyFly.m](../StartPolyFly.m) before running it. It downloads and runs code from the lab's public repository. The first run needs access to GitHub and space in MATLAB Drive for the project, solver and results.
+Sign in with a MathWorks account and use MATLAB Online R2026a or later. The button opens a MATLAB Drive dialog for `PolyFly-Launcher`. Review the [shared script](https://drive.mathworks.com/sharing/341ec623-e767-4310-a15b-c80356090b27/StartPolyFly.m) against [the repository copy](../StartPolyFly.m). If you trust the code, tick the checkbox and choose **Save a Copy**. Click **Run** when `StartPolyFly.m` opens. The first run needs access to GitHub and space in MATLAB Drive for the project, solver and results.
+
+Saving a copy stores only the launcher. **Run** downloads the PolyFly branch and opens the Workbench. On later visits, open your saved script directly to avoid creating another launcher folder.
 
 The launcher reuses `RotorTM-PolyFly-Git` without pulling updates. To update, open that folder in **Files**, save your changes and use **Source Control → Pull**. If the folder belongs to a different repository or branch, the launcher stops. Keep your existing work and choose a new destination in a writable copy of the script. For an existing PolyFly checkout or an extracted ZIP, open `examples/demo_workbench.m` inside that copy and click **Run** directly.
 
@@ -103,6 +105,8 @@ All three flight audits passed. The Workbench returned `Solved_To_Acceptable_Lev
 From the project root, run `addpath tests; verify_polyfly_online` for the packaged plans, mismatched scenes, geometry and Circle. Run `verify_polyfly_viewer` and `verify_polyfly_playback` for the live viewer, both Workbench choices and ZIP contents. Run `verify_polyfly_online(true)` to include both live optimizations. To regenerate reference data, run each obstacle example in live mode, check its report and copy only the resulting `plan.mat` to the corresponding `examples/data/single.mat` or `examples/data/forest.mat`. Repeat the saved-plan tests.
 
 The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) has no documented branch selector. In testing, it cloned the lab's default `Python/ROS` branch. The launcher uses [gitclone](https://www.mathworks.com/help/matlab/ref/gitclone.html) with `Branch="users/edison/add_polyfly"` and `SingleBranch=true`. These options require MATLAB R2026a or later.
+
+The badges in the README and this guide point to a read-only MATLAB Drive share. Keep only `StartPolyFly.m` in the shared folder. When the launcher changes, update the shared copy and verify it matches the repository. A new share ID requires updating both badges and preview links. Previously saved copies stay unchanged.
 
 The following optional maintainer check applies only if the lab later includes the examples on its default branch.
 
