@@ -15,7 +15,12 @@ open("examples/demo_workbench.m")
 
 Once the files are in MATLAB Drive, open the project folder and run any command below. If you opened a script in the editor, click **Run**.
 
-**For the interactive controls**, run `run("examples/demo_workbench.m")`. The Workbench has Trajectory, Environment and System tabs. The other three scripts run a preset and open a four-panel flight report.
+**For the interactive controls**, run `run("examples/demo_workbench.m")`. Click **Check / plan with PolyFly**, choose a viewing option above **Run verified trajectory**, then click **Run**.
+
+* **Watch live 3D** shows the aircraft, cable, payload, obstacles and forward depth in MATLAB. Pause the simulation or replay the completed flight at 0.25–4× speed.
+* **Export RViz replay** runs without the 3D window. After a successful flight in either mode, click **Show RViz ZIP**, then right-click the ZIP in **Files** and select **Download**. [Play it locally](doc/matlab-online.md#play-a-downloaded-flight-in-rviz) with ROS Noetic and RViz. Local MATLAB is optional.
+
+The three preset scripts also accept `playback = "live"` or `"rviz"` and open a four-panel flight report.
 
 | Example | What to expect | Command from the project root |
 | --- | --- | --- |

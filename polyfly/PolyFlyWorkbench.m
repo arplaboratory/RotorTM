@@ -1,5 +1,6 @@
 classdef PolyFlyWorkbench < handle
  properties
+  OutputMode;ReplayButton;ReplayFile=''
   Window;Axes;Log;Trajectory;Policy;Environment;Radius;Period;Duration;Height;Goal
   PathTable;ObstaclesTable;WorkspaceTable;Seed;Count;MinSize;MaxSize;Spacing
   Horizon;Speed;Acceleration;Jerk;Margin;Grid;Mass;CableLength;PublishROS;RealTime
@@ -7,8 +8,9 @@ classdef PolyFlyWorkbench < handle
   Prepared=[];PreviewData=[];LastError='';LastReport=[];ForestMetadata=[];Root;Busy=false
  end
  methods
-  function obj=PolyFlyWorkbench(visible)
+  function obj=PolyFlyWorkbench(visible,online)
    if nargin<1,visible='on';end
+   if nargin<2,online=false;end
    obj.Root=fileparts(fileparts(mfilename('fullpath')));
    rotortm_add_paths;
    screen=get(groot,'ScreenSize');width=min(1360,screen(3)-80);height=min(830,screen(4)-130);
@@ -17,6 +19,7 @@ classdef PolyFlyWorkbench < handle
    obj.Window.CloseRequestFcn=@(~,~)obj.close();
    main=uigridlayout(obj.Window,[1,2]);main.ColumnWidth={430,'1x'};main.BackgroundColor='w';
    left=uigridlayout(main,[7,1]);left.RowHeight={30,'1x',34,34,34,24,35};left.BackgroundColor='w';left.RowSpacing=6;left.Padding=8;
+   if online,left.RowHeight={30,'1x',34,34,34,34,24,35};end
    uilabel(left,'Text','1 quadrotor + 1 point-mass payload','FontWeight','bold');
    tabs=uitabgroup(left);
    trajTab=uitab(tabs,'Title','Trajectory');envTab=uitab(tabs,'Title','Environment');sysTab=uitab(tabs,'Title','System');
@@ -73,6 +76,16 @@ classdef PolyFlyWorkbench < handle
    label=uilabel(g,'Text','Offline replanning before takeoff. One quadrotor, one point mass, initially taut cable.','WordWrap','on');label.Layout.Row=6;label.Layout.Column=[1 2];
    obj.PreviewButton=uibutton(left,'Text','1  Preview nominal trajectory','ButtonPushedFcn',@(~,~)obj.preview());
    obj.PlanButton=uibutton(left,'Text','2  Check / plan with PolyFly','ButtonPushedFcn',@(~,~)obj.planTrajectory());
+   if online
+    obj.PublishROS.Value=false;obj.PublishROS.Enable='off';obj.PublishROS.Tag='pf_online_ros';
+    obj.RealTime.Text='Pace live 3D at simulation speed';
+    bar=uigridlayout(left,[1 2],'ColumnWidth',{'1x',155},'Padding',[0 0 0 0],'BackgroundColor','w');
+    obj.OutputMode=uidropdown(bar,'Items',{'Watch live 3D','Export RViz replay'}, ...
+     'ItemsData',{'live','rviz'},'Tag','pf_input','Tooltip','Select how to view the next flight.');
+    obj.ReplayButton=uibutton(bar,'Text','Show RViz ZIP','Enable','off','Tag','pf_input', ...
+     'Tooltip','Open the last flight ZIP folder in Files. Right-click the ZIP and choose Download.', ...
+     'ButtonPushedFcn',@(~,~)obj.guard(@()obj.showReplay()));
+   end
    obj.RunButton=uibutton(left,'Text','3  Run verified trajectory','Enable','off','ButtonPushedFcn',@(~,~)obj.runFlight());
    uilabel(left,'Text','Guide: gray | Reference: purple | Actual: red');
    b=uibutton(left,'Text','Top / 3D view','ButtonPushedFcn',@(~,~)obj.toggleView());
@@ -159,6 +172,9 @@ classdef PolyFlyWorkbench < handle
   end
   function doRun(obj)
    assert(~isempty(obj.Prepared),'PolyFly:NotPrepared','Plan first; parameter changes require replanning.');
+   obj.LastReport=[];obj.ReplayFile='';
+   online=~isempty(obj.OutputMode);
+   live=online && strcmp(obj.OutputMode.Value,'live');
    prepared=obj.Prepared;
    if obj.PublishROS.Value
     obj.say('Waiting for the first RViz depth image before starting the flight...');
@@ -169,11 +185,25 @@ classdef PolyFlyWorkbench < handle
    report=run_rotortm_demo('Scenario','pointmass','Trajectory',prepared.workflow.source_kind,'PreparedTrajectory',prepared, ...
     'PayloadMass',prepared.config.mass_load,'CableLength',prepared.config.cable_length, ...
     'PublishROS',obj.PublishROS.Value,'ConnectROS',obj.PublishROS.Value,'WaitForDepthView',obj.PublishROS.Value, ...
-    'RealTime',obj.RealTime.Value,'Visualize',false,'OutputDir',out);
+    'RealTime',obj.RealTime.Value && (~online || live),'Visualize',false,'NativeViewer',live,'OutputDir',out);
    obj.LastReport=report;d=load(fullfile(out,'history.mat'),'data');
    obj.plotScene(prepared,d.data{1}(1:3,:));
    assert(report.passed,'PolyFly:FlightFailed','Simulation finished but validation failed. See the results directory.');
    obj.say(sprintf('Passed: RMSE %.3f m; endpoint tracking %.3f mm; requested-goal error %.1f mm. Results: %s',report.rmse,report.endpoint_error*1000,report.requested_goal_error*1000,out));
+   if online
+    if ~live,obj.exportReplay();end
+    obj.say('Click Show RViz ZIP to download this flight without running it again.');
+   end
+  end
+  function exportReplay(obj)
+   obj.ReplayFile=pf_export_rviz(fullfile(obj.LastReport.output_dir,'history.mat'));
+  end
+  function showReplay(obj)
+   if ~isfile(obj.ReplayFile),obj.exportReplay();end
+   cd(fileparts(obj.ReplayFile));
+   msg='In the MATLAB Online Files panel, right-click the ZIP and choose Download. Extract it locally and open Replay.cmd (WSL) or run bash replay.sh (Linux).';
+   obj.say(msg);
+   if strcmp(obj.Window.Visible,'on'),uialert(obj.Window,msg,'RViz replay ready','Icon','info');end
   end
   function doEnvironment(obj)
    obj.invalidate();obj.ForestMetadata=[];
@@ -222,9 +252,15 @@ classdef PolyFlyWorkbench < handle
    obj.PathTable.Enable=obj.onOff(minMode);obj.Goal.Enable=obj.onOff(strcmp(obj.Trajectory.Value,'polyfly'));obj.Policy.Enable=obj.onOff(~strcmp(obj.Trajectory.Value,'polyfly'));
    obj.PreviewButton.Enable='on';obj.PlanButton.Enable='on';obj.GenerateButton.Enable='on';obj.PlaceButton.Enable=obj.onOff(~strcmp(obj.Trajectory.Value,'polyfly'));
    obj.RunButton.Enable=obj.onOff(~isempty(obj.Prepared));
+   if ~isempty(obj.ReplayButton)
+    obj.ReplayButton.Enable=obj.onOff(~isempty(obj.LastReport) && obj.LastReport.passed);
+   end
   end
   function invalidate(obj)
    obj.Prepared=[];obj.PreviewData=[];
+   if ~isempty(obj.ReplayButton)
+    obj.LastReport=[];obj.ReplayFile='';obj.ReplayButton.Enable='off';
+   end
    if ~isempty(obj.Axes)&&isvalid(obj.Axes),obj.plotScene([]);title(obj.Axes,'Parameters changed. Preview or plan again.');end
    if ~isempty(obj.RunButton)&&isvalid(obj.RunButton),obj.RunButton.Enable='off';end
   end

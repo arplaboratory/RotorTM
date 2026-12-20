@@ -10,6 +10,7 @@ addParameter(parser,'WallTimeLimit',Inf); addParameter(parser,'HistorySeconds',I
 addParameter(parser,'PlannerConfig',[]);addParameter(parser,'PreparedTrajectory',[]);
 addParameter(parser,'PayloadMass',[]);addParameter(parser,'CableLength',[]);
 addParameter(parser,'WaitForDepthView',false);
+addParameter(parser,'NativeViewer',false);
 addParameter(parser,'OutputDir',''); addParameter(parser,'InitialSlack',false); parse(parser,varargin{:}); args=parser.Results;
 root=rotortm_add_paths; previous=cd(root); cwdCleanup=onCleanup(@() cd(previous));
 % Persistent controller/dynamics state must not leak between independent runs.
@@ -64,6 +65,12 @@ if ~isempty(sceneConfig)&&args.PublishROS
  initialFrame=@(state)primeDepthFrame(state(7:9),state(13:16),args.WaitForDepthView);
  [scenePublishers,sceneMessages]=pf_publish_scene(scenePlan,traj,sketch);
 end
+viewer=[];
+if args.NativeViewer
+ assert(~isempty(prepared)&&~args.PublishROS,'PolyFly:Viewer','Use a prepared point-mass trajectory without ROS.');
+ viewer=PolyFlyViewer(prepared);
+ initialFrame=@(state)viewer.record(0,state);
+end
 options=struct('TimeLimit',args.TimeLimit,'MinRunTime',finish,'StopAtGoal',true, ...
  'RealTime',args.RealTime,'PublishROS',args.PublishROS,'PublishDesiredPath',isempty(sceneConfig),'WallTimeLimit',args.WallTimeLimit, ...
  'HistorySeconds',args.HistorySeconds,'MaxPathPoints',2000,'InitialFrameHook',initialFrame,'FrameHook',@record_frame);
@@ -110,7 +117,9 @@ try
  end
  save(fullfile(args.OutputDir,'history.mat'),'data','desired','times','diagnostics','args','setup','report','plan','prepared','-v7.3');
  rotortm_write_json(fullfile(args.OutputDir,'summary.json'),report);
+ if ~isempty(viewer),viewer.finish(report.passed);end
 catch exception
+ if ~isempty(viewer),viewer.finish(false);end
  flush_segment;
  report=struct('release',version('-release'),'scenario',setup.name,'trajectory',args.Trajectory, ...
   'status','failed','passed',false,'identifier',exception.identifier,'message',exception.message,'stack',{exception.stack});
@@ -140,6 +149,7 @@ end
   if ~isempty(depthFrame)
    depthFrame(time,state(7:9),state(13:16));
   end
+  if ~isempty(viewer),viewer.record(time,state);end
   quaternion=reshape(quaternion,4,[]);
   maxQuaternionError=max(maxQuaternionError,max(abs(vecnorm(quaternion)-1)));
   if strcmp(params.mechanism_type,'Cable')

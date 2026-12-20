@@ -1,0 +1,5 @@
+<launch>
+  <node pkg="tf2_ros" type="static_transform_publisher" name="world" args="0 0 0 0 0 0 world simulator"/>
+  <node pkg="rviz" type="rviz" name="polyfly_replay" args="-d &quot;$(dirname)/polyfly.rviz&quot;" required="true"/>
+  <node pkg="rosbag" type="play" name="flight" args="--loop --wait-for-subscribers &quot;$(dirname)/flight.bag&quot;" output="screen"/>
+</launch>

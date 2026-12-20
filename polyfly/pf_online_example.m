@@ -6,6 +6,7 @@ arguments
  options.Goal (3,1) double {mustBeFinite}=[2.5;0;0]
  options.Seed (1,1) double {mustBeInteger,mustBeNonnegative}=42
  options.Plot (1,1) logical=true
+ options.View (1,1) string {mustBeMember(options.View,["live","rviz"])}="live"
 end
 circle=scenario=="circle";
 env=setup_polyfly_online(~circle && options.Mode~="saved");
@@ -45,9 +46,10 @@ if ~isempty(prepared.plan)
  fprintf('Minimum sampled reference distance %.3f m (planning margin %.3f m).\n', ...
   min(p.verification.min_verified_distance),c.margin);
 end
+live=options.Plot && options.View=="live";
 report=run_rotortm_demo('Scenario','pointmass','Trajectory',prepared.workflow.source_kind, ...
  'PreparedTrajectory',prepared,'PayloadMass',settings.mass,'CableLength',settings.length, ...
- 'PublishROS',false,'ConnectROS',false,'RealTime',false,'Visualize',false);
+ 'PublishROS',false,'ConnectROS',false,'RealTime',live,'Visualize',false,'NativeViewer',live);
 fprintf('Flight passed: %d | RMSE %.4f m | endpoint %.3f mm | requested goal %.4f m\n', ...
  report.passed,report.rmse,1000*report.endpoint_error,report.requested_goal_error);
 if ~circle
@@ -60,6 +62,10 @@ if options.Plot
  pf_plot_results(prepared,history,report);
 end
 assert(report.passed,'PolyFly:FlightFailed','Flight validation failed. See %s.',report.output_dir);
+if options.View=="rviz"
+ report.replay_file=pf_export_rviz(fullfile(report.output_dir,'history.mat'));
+ fprintf('RViz ZIP: %s\nRun cd(fileparts(report.replay_file)), then right-click the ZIP in Files and choose Download.\n',report.replay_file);
+end
 end
 
 function prepared=loadVerifiedPlan(root,scenario,c)

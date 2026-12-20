@@ -12,15 +12,38 @@ cd("RotorTM-PolyFly")
 run("examples/demo_polyfly_single.m")
 ```
 
-Start with Circle to verify Java/YAML loading, the controller and MATLAB graphics without downloading solver binaries. The obstacle examples use a 70 g payload on a 0.5 m cable and a target of [2.5, 0, 0] m. The forest uses three obstacles and seed 42. The Workbench requires live planning. ROS, RViz and the depth camera stay off. Min Derivative in the Workbench requires Optimization Toolbox.
+Start with Circle to verify Java/YAML loading, the controller and MATLAB graphics without downloading solver binaries. The obstacle examples use a 70 g payload on a 0.5 m cable and a target of [2.5, 0, 0] m. The forest uses three obstacles and seed 42. The Workbench requires live planning. Min Derivative in the Workbench requires Optimization Toolbox.
 
 ## Open the interactive Workbench
 
-Run `run("examples/demo_workbench.m")` from the project root. This opens the same PolyFly Workbench as the desktop launcher. The online entry disables ROS publishing and starts with real-time playback off. The three preset scripts instead open a flight report in the Figures panel.
+Run `run("examples/demo_workbench.m")` from the project root. The online Workbench keeps ROS publishing off. It adds a playback selector above **Run verified trajectory**. The desktop launcher retains its ROS controls.
 
-For the default direct trajectory, click **2 Check / plan with PolyFly** followed by **3 Run verified trajectory**. Preview applies to nominal trajectories such as Circle. Use **Top / 3D view** to change the viewing angle. After editing a parameter, plan again before running.
+For the default direct trajectory, click **2 Check / plan with PolyFly**, choose a playback option, then click **3 Run verified trajectory**. Preview applies to nominal trajectories such as Circle. Use **Top / 3D view** to change the planning view. After editing a flight parameter, plan again before running.
 
 ![Interactive Workbench after live planning and simulation in MATLAB Online](polyfly-online-workbench.png)
+
+## Choose how to watch
+
+**Watch live 3D** opens a separate MATLAB viewer during integration. Drag to rotate, zoom, follow the quadrotor or switch to the top view. The aircraft, cable, load and simulated forward depth use the current state. Purple shows the reference and red shows the payload. **Pause** holds the simulation. Closing the viewer lets the computation continue. Drawing and network latency can slow playback. After the flight, use the timeline or **Replay** at 0.25–4× speed.
+
+![Single-obstacle flight with the simulated depth camera and replay controls](polyfly-3d.png)
+
+**Export RViz replay** skips the live window and real-time pacing. After a passed run, click **Show RViz ZIP**. This also works after **Watch live 3D** without repeating the flight. The button changes the current folder to the flight's `rviz` directory. Minimize the Workbench if it covers **Files**, then right-click the ZIP and select **Download**. Use `cd(app.Root)` to return to the project.
+
+In the three preset scripts, set `playback = "live"` or `"rviz"` independently of the planning mode. After an RViz export, use `cd(fileparts(report.replay_file))` to locate the ZIP. To revisit a preset flight from the project root, use either of these commands with the returned report.
+
+```matlab
+file = fullfile(report.output_dir,"history.mat");
+viewer = PolyFlyViewer.fromHistory(file);
+viewer.toggle()
+archive = pf_export_rviz(file)
+```
+
+## Play a downloaded flight in RViz
+
+Extract the entire ZIP into a writable folder. Use an existing Ubuntu 20.04 environment with ROS Noetic, RViz, rosbag, tf2_ros and visualization_msgs. On Windows with WSLg and the `Ubuntu-20.04` distribution, double-click `Replay.cmd`. On Linux or inside WSL, run `bash replay.sh` from the extracted folder.
+
+The launcher builds `flight.bag` locally from the time-stamped `flight.json` samples, starts a separate ROS master and loops playback until you close RViz. The bag contains a simplified quadrotor with an orange front rotor, cable, load, obstacles, goal, reference and actual path. The MATLAB viewer provides the forward depth image. Neither MATLAB nor the planner is required on the playback machine.
 
 ## Choose the planning mode
 
@@ -60,7 +83,7 @@ In a MATLAB Online R2026b Update 2 Linux session, the first CasADi setup and IPO
 
 All three flight audits passed. The Workbench returned `Solved_To_Acceptable_Level`. Both scripts returned `Solve_Succeeded`. The single-obstacle solve emitted intermediate NaN warnings. The final states, controls, intervals and objective were finite. All three sampled reference minima fell below the configured 0.20 m margin.
 
-From the project root, run `addpath tests; verify_polyfly_online` for the packaged plans, mismatched scenes, geometry and Circle. Run `verify_polyfly_online(true)` to include both live optimizations. To regenerate reference data, run each obstacle example in live mode, check its report and copy only the resulting `plan.mat` to the corresponding `examples/data/single.mat` or `examples/data/forest.mat`. Repeat the saved-plan tests.
+From the project root, run `addpath tests; verify_polyfly_online` for the packaged plans, mismatched scenes, geometry and Circle. Run `verify_polyfly_viewer` and `verify_polyfly_playback` for the live viewer, both Workbench choices and ZIP contents. Run `verify_polyfly_online(true)` to include both live optimizations. To regenerate reference data, run each obstacle example in live mode, check its report and copy only the resulting `plan.mat` to the corresponding `examples/data/single.mat` or `examples/data/forest.mat`. Repeat the saved-plan tests.
 
 Use `arplaboratory/RotorTM` as the source for every example. Keep the lab default branch unchanged. The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) has no documented branch selector. The README uses [gitclone](https://www.mathworks.com/help/matlab/ref/gitclone.html) with `Branch="users/edison/add_polyfly"` and `SingleBranch=true`. This requires MATLAB R2026a or later and the example files to be published on that branch.
 

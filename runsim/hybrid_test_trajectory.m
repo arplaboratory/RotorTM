@@ -89,18 +89,11 @@ if nargin < 5
     vis = true;
 end
 
-fprintf('Initializing figures...\n')
 if vis
-    h_fig = figure('Name', 'Environment');
-else
-    h_fig = figure('Name', 'Environment', 'Visible', 'Off');
+    figure('Name', 'Environment');
+    xlabel('x [m]'); ylabel('y [m]'); zlabel('z [m]')
+    drawnow;
 end
-
-h_3d = gca;
-drawnow;
-xlabel('x [m]'); ylabel('y [m]'); zlabel('z [m]')
-quadcolors = lines(nquad);
-set(gcf,'Renderer','OpenGL')
 
 %% *********************** INITIAL CONDITIONS ***********************
 fprintf('Setting initial conditions...\n')
