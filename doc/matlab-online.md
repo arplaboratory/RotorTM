@@ -2,9 +2,73 @@
 
 [![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/matlabdrive/v1?namespace=SHARED&id=341ec623-e767-4310-a15b-c80356090b27&file=StartPolyFly.m)
 
-Sign in with a MathWorks account and use MATLAB Online R2026a or later. The button opens a MATLAB Drive dialog for `PolyFly-Launcher`. Review the [shared script](https://drive.mathworks.com/sharing/341ec623-e767-4310-a15b-c80356090b27/StartPolyFly.m) against [the repository copy](../StartPolyFly.m). If you trust the code, tick the checkbox and choose **Save a Copy**. Click **Run** when `StartPolyFly.m` opens. The first run needs access to GitHub and space in MATLAB Drive for the project, solver and results.
+## Open the interactive Workbench
 
-Saving a copy stores only the launcher. **Run** downloads the PolyFly branch and opens the Workbench. On later visits, open your saved script directly to avoid creating another launcher folder.
+Use a MathWorks account with MATLAB Online R2026a or later. The first run needs access to GitHub and enough space in MATLAB Drive for the project, solver and flight results.
+
+1. Click **Open in MATLAB Online**, sign in and wait for MATLAB Online to load.
+2. When the MATLAB Drive dialog appears, review the [shared launcher](https://drive.mathworks.com/sharing/341ec623-e767-4310-a15b-c80356090b27/StartPolyFly.m) against [the repository copy](../StartPolyFly.m). If you trust it, tick the checkbox and click **Save a Copy**.
+3. Wait for `StartPolyFly.m` to appear in the editor. Click the green **▶ Run** button in the top toolbar to open the Workbench GUI. On first use, the launcher clones `users/edison/add_polyfly` into `RotorTM-PolyFly-Git` and sets up CasADi and IPOPT. This can take a few minutes.
+
+**Returning to the demo** — Open your saved `PolyFly-Launcher/StartPolyFly.m` in MATLAB Drive and click **Run** again. Opening the file only displays the script. If you already have a project checkout, you can also open `examples/demo_workbench.m` inside it and click **Run**.
+
+## Choose how to watch
+
+1. In the Workbench, keep **PolyFly (direct)** and the default single obstacle. Click **2 Check / plan with PolyFly** and wait for **3 Run verified trajectory** to become available. Preview is optional for nominal trajectories such as Circle. Plan again after changing flight parameters.
+2. Select **Watch live 3D** for a second window with the simulated flight, or **Export RViz replay** to generate a ZIP without opening the viewer or pacing the simulation in real time.
+3. Click **3 Run verified trajectory**. The Workbench plots the payload path and reports the flight checks in the log. Both modes support [downloading a replay](#play-a-downloaded-flight-in-rviz).
+
+![Interactive Workbench after live planning and simulation in MATLAB Online](polyfly-online-workbench.png)
+
+### Inspect the flight in MATLAB
+
+Use **Pause** during the flight. Drag to rotate the view, zoom in, follow the quadrotor or switch to **Top view**. Closing the viewer lets the simulation continue. Network latency and rendering can slow playback.
+
+![Single-obstacle flight with the simulated depth camera measuring 0.79 m at the crosshair](polyfly-3d.png)
+
+The purple line marks the planned trajectory and the red line tracks the simulated payload. The forward camera measures depth at the crosshair. The scale runs from 0.10 m to 3+ m. Valid depths beyond 3 m stay purple, while **Center** still reports the measured distance. Dark pixels indicate no valid return.
+
+After the flight, click **Replay**, change the speed from 0.25× to 4× or drag the timeline. The [completed flight](polyfly-flight-replay.png) shows the full path around the wall and the camera reading at the final frame.
+
+## Play a downloaded flight in RViz
+
+### Find the ZIP in MATLAB Drive
+
+1. Wait for **Passed** in the Workbench log, then click **Show RViz ZIP**. In **Watch live 3D** mode this creates the ZIP from the completed flight without running it again. In **Export RViz replay** mode MATLAB creates the ZIP automatically.
+2. MATLAB opens the flight's `rviz` folder. Minimize the Workbench if it covers the **Files** panel. Right-click the ZIP and choose **Download**.
+3. To find the file later, open the run's timestamped folder in MATLAB Drive. The folder name and ZIP name use the same timestamp.
+
+```text
+RotorTM-PolyFly-Git/results/polyfly_interactive/gui_runs/
+└── <timestamp>/
+    ├── history.mat
+    └── rviz/
+        └── PolyFly-<timestamp>.zip
+```
+
+### Play the recording locally
+
+Extract the entire ZIP into a writable folder and keep the files together. Local playback requires Ubuntu 20.04 with ROS Noetic, RViz, rosbag, tf2_ros and visualization_msgs. No local MATLAB installation or planner is needed.
+
+| Environment | How to start |
+| --- | --- |
+| Windows with WSL 2, WSLg and the `Ubuntu-20.04` distribution | Double-click `Replay.cmd` in the extracted folder. |
+| Ubuntu 20.04 or a compatible WSL terminal | Open a terminal in the extracted folder and run `bash replay.sh`. |
+
+The player builds `flight.bag` from `flight.json`, starts a separate ROS master and loops the flight until you close RViz. The replay shows the quadrotor, cable, payload, obstacles, goal and both paths. The orange rotor points forward. For the depth camera and timeline, use **Watch live 3D** in MATLAB.
+
+### Replay a preset from the MATLAB Command Window
+
+In the three preset scripts, set `playback = "live"` or `"rviz"` independently of the planning mode. After an RViz export, use `cd(fileparts(report.replay_file))` to locate the ZIP. To revisit a preset flight from the project root, use either of these commands with the returned report.
+
+```matlab
+file = fullfile(report.output_dir,"history.mat");
+viewer = PolyFlyViewer.fromHistory(file);
+viewer.toggle()
+archive = pf_export_rviz(file)
+```
+
+## Project copies and updates
 
 The launcher reuses `RotorTM-PolyFly-Git` without pulling updates. To update, open that folder in **Files**, save your changes and use **Source Control → Pull**. If the folder belongs to a different repository or branch, the launcher stops. Keep your existing work and choose a new destination in a writable copy of the script. For an existing PolyFly checkout or an extracted ZIP, open `examples/demo_workbench.m` inside that copy and click **Run** directly.
 
@@ -21,7 +85,7 @@ cd(repo.WorkingFolder)
 run("examples/demo_workbench.m")
 ```
 
-For a ZIP distribution, upload `RotorTM-PolyFly.zip` to a writable MATLAB Drive folder, select that folder and run the following once.
+If you have the project archive `RotorTM-PolyFly.zip`, upload it to a writable MATLAB Drive folder, select that folder and run the following once. The smaller `PolyFly-<timestamp>.zip` contains a recorded flight for RViz and cannot launch the Workbench.
 
 ```matlab
 unzip("RotorTM-PolyFly.zip")
@@ -30,39 +94,6 @@ run("examples/demo_workbench.m")
 ```
 
 Start with Circle to verify Java/YAML loading, the controller and MATLAB graphics without downloading solver binaries. The obstacle examples use a 70 g payload on a 0.5 m cable and a target of [2.5, 0, 0] m. The forest uses three obstacles and seed 42. The Workbench requires live planning. Min Derivative in the Workbench requires Optimization Toolbox.
-
-## Open the interactive Workbench
-
-Run `run("examples/demo_workbench.m")` from the project root. The online Workbench keeps ROS publishing off. It adds a playback selector above **Run verified trajectory**. The desktop launcher retains its ROS controls.
-
-For the default direct trajectory, click **2 Check / plan with PolyFly**, choose a playback option, then click **3 Run verified trajectory**. Preview applies to nominal trajectories such as Circle. Use **Top / 3D view** to change the planning view. After editing a flight parameter, plan again before running.
-
-![Interactive Workbench after live planning and simulation in MATLAB Online](polyfly-online-workbench.png)
-
-## Choose how to watch
-
-**Watch live 3D** opens a separate MATLAB viewer during integration. Drag to rotate, zoom, follow the quadrotor or switch to the top view. The aircraft, cable, load and simulated forward depth use the current state. Purple shows the reference and red shows the payload. **Pause** holds the simulation. Closing the viewer lets the computation continue. Drawing and network latency can slow playback. After the flight, use the timeline or **Replay** at 0.25–4× speed.
-
-The depth image uses the RViz color scale from 0.10 m to 3+ m. Purple covers valid readings at or beyond 3 m. Dark pixels indicate no valid return. **Center** shows the measured distance at the crosshair, even above 3 m.
-
-![Single-obstacle flight with the simulated depth camera and replay controls](polyfly-3d.png)
-
-**Export RViz replay** skips the live window and real-time pacing. After a passed run, click **Show RViz ZIP**. This also works after **Watch live 3D** without repeating the flight. The button changes the current folder to the flight's `rviz` directory. Minimize the Workbench if it covers **Files**, then right-click the ZIP and select **Download**. Use `cd(app.Root)` to return to the project.
-
-In the three preset scripts, set `playback = "live"` or `"rviz"` independently of the planning mode. After an RViz export, use `cd(fileparts(report.replay_file))` to locate the ZIP. To revisit a preset flight from the project root, use either of these commands with the returned report.
-
-```matlab
-file = fullfile(report.output_dir,"history.mat");
-viewer = PolyFlyViewer.fromHistory(file);
-viewer.toggle()
-archive = pf_export_rviz(file)
-```
-
-## Play a downloaded flight in RViz
-
-Extract the entire ZIP into a writable folder. Use an existing Ubuntu 20.04 environment with ROS Noetic, RViz, rosbag, tf2_ros and visualization_msgs. On Windows with WSLg and the `Ubuntu-20.04` distribution, double-click `Replay.cmd`. On Linux or inside WSL, run `bash replay.sh` from the extracted folder.
-
-The launcher builds `flight.bag` locally from the time-stamped `flight.json` samples, starts a separate ROS master and loops playback until you close RViz. The bag contains a simplified quadrotor with an orange front rotor, cable, load, obstacles, goal, reference and actual path. The MATLAB viewer provides the forward depth image. Neither MATLAB nor the planner is required on the playback machine.
 
 ## Choose the planning mode
 
