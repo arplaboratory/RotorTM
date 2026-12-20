@@ -4,23 +4,18 @@ Run a suspended-payload flight in your browser with a MathWorks account. No loca
 
 [![Open in MATLAB Online][online-badge]](https://matlab.mathworks.com/)
 
-**First visit** — Click **Open in MATLAB Online**, sign in and select **MATLAB Drive**. Paste this entire block into the **Command Window** and press Enter once (R2026a or later). It downloads the PolyFly branch into your MATLAB Drive, sets up CasADi and IPOPT, and launches the interactive Workbench. The first launch can take a few minutes.
+1. Download [StartPolyFly.m](StartPolyFly.m) using **Download raw file** on GitHub.
+2. Click **Open in MATLAB Online**, sign in and upload the script to MATLAB Drive.
+3. Open `StartPolyFly.m` and click **Run**. The first run clones the lab's `users/edison/add_polyfly` branch and sets up CasADi and IPOPT. This can take a few minutes.
 
-```matlab
-repo = gitclone("https://github.com/arplaboratory/RotorTM.git","RotorTM-PolyFly-Git", ...
-    Branch="users/edison/add_polyfly",SingleBranch=true);
-cd(repo.WorkingFolder)
-run("examples/demo_workbench.m")
-```
-
-**Next time** — Open the existing `RotorTM-PolyFly-Git` folder in MATLAB Drive and run `run("examples/demo_workbench.m")`. If you used the [ZIP distribution](doc/matlab-online.md), open its extracted folder instead.
+**Next time** — Click **Run** in `StartPolyFly.m` again. It reuses `RotorTM-PolyFly-Git` in MATLAB Drive and leaves edits and results in place. See [setup and troubleshooting](doc/matlab-online.md) for other ways to start.
 
 **Start a flight** — Click **Check / plan with PolyFly**, choose a viewing option above **Run verified trajectory**, then click **Run**.
 
 * **Watch live 3D** shows the aircraft, cable, payload, obstacles and forward depth in MATLAB. Pause the simulation or replay the completed flight at 0.25–4× speed.
 * **Export RViz replay** runs without the 3D window. After a successful flight in either mode, click **Show RViz ZIP**, then right-click the ZIP in **Files** and select **Download**. [Play it locally](doc/matlab-online.md#play-a-downloaded-flight-in-rviz) with ROS Noetic and RViz. Local MATLAB is optional.
 
-The three preset scripts also accept `playback = "live"` or `"rviz"` and open a four-panel flight report.
+To try a preset, open **RotorTM-PolyFly-Git → examples** in MATLAB Drive, double-click a script below and click **Run**. The three preset scripts also accept `playback = "live"` or `"rviz"` and open a four-panel flight report.
 
 | Example | What to expect | Command from the project root |
 | --- | --- | --- |

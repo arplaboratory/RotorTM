@@ -2,7 +2,22 @@
 
 [![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/)
 
-Sign in to MATLAB Online with a MathWorks account. Paste the [first-visit commands](../README.md#polyfly-in-matlab-online) into the Command Window once to clone the PolyFly branch and launch the Workbench. On later visits, open the existing project folder in MATLAB Drive and run `run("examples/demo_workbench.m")`. For a preset flight, open its script in `examples` and click **Run**.
+Follow the [quick start](../README.md#polyfly-in-matlab-online) with a MathWorks account and MATLAB Online R2026a or later. Review [StartPolyFly.m](../StartPolyFly.m) before running it. It downloads and runs code from the lab's public repository. The first run needs access to GitHub and space in MATLAB Drive for the project, solver and results.
+
+The launcher reuses `RotorTM-PolyFly-Git` without pulling updates. To update, open that folder in **Files**, save your changes and use **Source Control → Pull**. If the folder belongs to a different repository or branch, the launcher stops. Keep your existing work and choose a new destination in a writable copy of the script. For an existing PolyFly checkout or an extracted ZIP, open `examples/demo_workbench.m` inside that copy and click **Run** directly.
+
+## Other ways to start
+
+Download [StartPolyFly.m](../StartPolyFly.m) with **Download raw file** on GitHub. Upload the file to [MATLAB Online](https://matlab.mathworks.com/), open it and click **Run**.
+
+To clone manually instead, select the root of MATLAB Drive and run this once in the Command Window.
+
+```matlab
+repo = gitclone("https://github.com/arplaboratory/RotorTM.git","RotorTM-PolyFly-Git", ...
+    Branch="users/edison/add_polyfly",SingleBranch=true);
+cd(repo.WorkingFolder)
+run("examples/demo_workbench.m")
+```
 
 For a ZIP distribution, upload `RotorTM-PolyFly.zip` to a writable MATLAB Drive folder, select that folder and run the following once.
 
@@ -87,9 +102,9 @@ All three flight audits passed. The Workbench returned `Solved_To_Acceptable_Lev
 
 From the project root, run `addpath tests; verify_polyfly_online` for the packaged plans, mismatched scenes, geometry and Circle. Run `verify_polyfly_viewer` and `verify_polyfly_playback` for the live viewer, both Workbench choices and ZIP contents. Run `verify_polyfly_online(true)` to include both live optimizations. To regenerate reference data, run each obstacle example in live mode, check its report and copy only the resulting `plan.mat` to the corresponding `examples/data/single.mat` or `examples/data/forest.mat`. Repeat the saved-plan tests.
 
-The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) has no documented branch selector. The README uses [gitclone](https://www.mathworks.com/help/matlab/ref/gitclone.html) with `Branch="users/edison/add_polyfly"` and `SingleBranch=true` to select the PolyFly branch of `arplaboratory/RotorTM`. These options require MATLAB R2026a or later.
+The [MathWorks GitHub link format](https://www.mathworks.com/help/matlab/matlab_env/open-github-repositories-in-matlab-online.html) has no documented branch selector. In testing, it cloned the lab's default `Python/ROS` branch. The launcher uses [gitclone](https://www.mathworks.com/help/matlab/ref/gitclone.html) with `Branch="users/edison/add_polyfly"` and `SingleBranch=true`. These options require MATLAB R2026a or later.
 
-The following optional maintainer check applies only if the lab later includes the examples on its default branch. Until then, leave the MATLAB Online launcher and branch command in place.
+The following optional maintainer check applies only if the lab later includes the examples on its default branch.
 
 ```powershell
 .\tools\Set-OnlineBadges.ps1 -Repository arplaboratory/RotorTM -Preview
