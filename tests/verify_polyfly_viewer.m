@@ -18,6 +18,21 @@ replay=PolyFlyViewer.fromHistory(file,'off');
 cleanup2=onCleanup(@()closeViewer(replay));
 assert(replay.Index==1 && isequal(size(replay.Depth.CData),[240 320]));
 assert(any(replay.Depth.CData>0,'all'));
+% The RViz ruler and depth image share the same five color stops. A missing
+% return is dark, while a finite return beyond 3 m keeps the far color.
+scale=findobj(replay.Window,'Tag','pf_depth_scale');
+bar=findobj(scale,'Type','image');
+assert(isequal(bar.XData,[.1 3]));
+map=colormap(replay.Depth.Parent);
+assert(isequal(squeeze(bar.CData(1,:,:)),map(2:end,:)));
+limits=clim(replay.Depth.Parent);
+meters=[0 .1 .825 1.55 2.275 3 4.2];
+idx=1+floor((meters-limits(1))/diff(limits)*size(map,1));
+rgb=round(255*map(max(1,min(idx,size(map,1))),:));
+assert(isequal(rgb,[15 20 29;250 69 30;255 192 47;59 206 145;45 125 226;67 61 157;67 61 157]));
+for label={'0.10','1','2','3+ m'}
+ assert(isscalar(findobj(scale,'Type','text','String',label{1})));
+end
 replay.seek(.19);
 s=replay.States(:,replay.Index);
 assert(norm(replay.Body.Matrix(1:3,4)-s(7:9))<1e-10);

@@ -24,17 +24,9 @@ classdef PolyFlyViewer < handle
    uilabel(layout,'Text','FORWARD DEPTH    /    m','FontWeight','bold','FontColor',blue);
    obj.Axes=uiaxes(layout);
    obj.buildScene(prepared);
-   side=uigridlayout(layout,[7 1],'RowHeight',{218,22,26,'1x',32,32,32}, ...
+   side=uigridlayout(layout,[5 1],'RowHeight',{272,'1x',32,32,32}, ...
     'Padding',[4 0 4 0],'RowSpacing',5,'BackgroundColor','w');
-   ax=uiaxes(side);ax.Toolbar.Visible='off';disableDefaultInteractivity(ax);
-   cam=obj.Camera;
-   obj.Depth=imagesc(ax,zeros(cam.height,cam.width,'single'));
-   axis(ax,'image');axis(ax,'off');ax.PositionConstraint='innerposition';
-   colormap(ax,[.05 .09 .15;flipud(turbo(255))]);clim(ax,[0 cam.maxDepth]);
-   hold(ax,'on');plot(ax,cam.principalPoint(1)+1,cam.principalPoint(2)+1,'w+','LineWidth',1.5,'MarkerSize',12);
-   uilabel(side,'Text','Near   /   warm            Far   /   cool            No hit   /   navy', ...
-    'FontSize',11,'FontColor',ink);
-   obj.Center=uilabel(side,'Text','Center depth','FontColor',blue,'FontSize',15,'FontWeight','bold');
+   obj.buildDepthPanel(side);
    obj.Telemetry=uilabel(side,'Text','','FontColor',ink,'FontSize',13);
    uibutton(side,'Text','Follow quadrotor','ButtonPushedFcn',@(~,~)obj.follow());
    uibutton(side,'Text','Reset 3D view','ButtonPushedFcn',@(~,~)obj.resetView(false));
@@ -144,6 +136,39 @@ classdef PolyFlyViewer < handle
  end
 
  methods (Access=private)
+  function buildDepthPanel(obj,side)
+   % Match tools/polyfly_rviz.py. The display saturates at 3 m, while
+   % the camera and the center reading retain their full measurement range.
+   navy=[15 20 29]/255;white=[238 243 248]/255;
+   stops=[250 69 30;255 192 47;59 206 145;45 125 226;67 61 157]/255;
+   near=.10;far=3;step=.001;
+   ramp=interp1(linspace(near,far,size(stops,1)),stops,near:step:far);
+   panel=uipanel(side,'BorderType','none','BackgroundColor',navy);
+   cam=obj.Camera;
+   ax=uiaxes(panel);ax.Toolbar.Visible='off';disableDefaultInteractivity(ax);
+   obj.Depth=imagesc(ax,zeros(cam.height,cam.width,'single'));
+   axis(ax,'image');axis(ax,'off');ax.InnerPosition=[12 62 268 201];
+   % One millimetre per color bin. The first bin is for missing returns (0).
+   colormap(ax,[navy;ramp]);clim(ax,[near-1.5*step far+.5*step]);
+   hold(ax,'on');
+   crosshair=cam.principalPoint+1;
+   plot(ax,crosshair(1),crosshair(2),'+','Color',navy,'LineWidth',2.5,'MarkerSize',10);
+   plot(ax,crosshair(1),crosshair(2),'w+','LineWidth',1,'MarkerSize',10);
+   obj.Center=uilabel(panel,'Text','Center','Position',[12 36 268 23], ...
+    'FontColor',white,'FontSize',13,'FontWeight','bold');
+   scale=uiaxes(panel,'Tag','pf_depth_scale');
+   scale.Toolbar.Visible='off';disableDefaultInteractivity(scale);
+   image(scale,'CData',repmat(reshape(ramp,1,[],3),9,1),'XData',[near far],'YData',[21 29]);
+   scale.YDir='normal';axis(scale,[near far 0 30]);axis(scale,'off');
+   scale.InnerPosition=[12 5 268 30];
+   ticks=[near 1 2 far];labels={'0.10','1','2','3+ m'};
+   align={'left','center','center','right'};
+   for k=1:numel(ticks)
+    text(scale,ticks(k),9,labels{k},'HorizontalAlignment',align{k}, ...
+     'Color',white,'FontUnits','pixels','FontSize',12);
+   end
+  end
+
   function track(obj,p,q)
    mid=(p+q)/2;
    radius=max(.46,.5*norm(q-p)+.22);
@@ -166,7 +191,7 @@ classdef PolyFlyViewer < handle
     if isfinite(center),value=sprintf('%.2f m',center);
     elseif center<0,value='< 0.10 m';else,value='No return';end
     depth(~isfinite(depth))=0;
-    obj.Depth.CData=depth;obj.Center.Text=['Center depth     ' value];obj.LastDepth=t;
+    obj.Depth.CData=depth;obj.Center.Text=['Center    ' value];obj.LastDepth=t;
    end
    obj.Telemetry.Text=sprintf('Quadrotor height     %.2f m\nPayload height        %.2f m\nPayload speed         %.2f m/s\nCable span               %.2f m', ...
     q(3),p(3),norm(s(4:6)),norm(q-p));

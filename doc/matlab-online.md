@@ -26,6 +26,8 @@ For the default direct trajectory, click **2 Check / plan with PolyFly**, choose
 
 **Watch live 3D** opens a separate MATLAB viewer during integration. Drag to rotate, zoom, follow the quadrotor or switch to the top view. The aircraft, cable, load and simulated forward depth use the current state. Purple shows the reference and red shows the payload. **Pause** holds the simulation. Closing the viewer lets the computation continue. Drawing and network latency can slow playback. After the flight, use the timeline or **Replay** at 0.25–4× speed.
 
+The depth image uses the RViz color scale from 0.10 m to 3+ m. Purple covers valid readings at or beyond 3 m. Dark pixels indicate no valid return. **Center** shows the measured distance at the crosshair, even above 3 m.
+
 ![Single-obstacle flight with the simulated depth camera and replay controls](polyfly-3d.png)
 
 **Export RViz replay** skips the live window and real-time pacing. After a passed run, click **Show RViz ZIP**. This also works after **Watch live 3D** without repeating the flight. The button changes the current folder to the flight's `rviz` directory. Minimize the Workbench if it covers **Files**, then right-click the ZIP and select **Download**. Use `cd(app.Root)` to return to the project.
